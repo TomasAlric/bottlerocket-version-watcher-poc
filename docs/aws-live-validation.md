@@ -2,7 +2,7 @@
 
 ## Primeiro ensaio de leitura
 
-Em 30/11/2026 UTC, o adaptador local leu 123 releases estáveis do GitHub e montou a janela `v1.70.0`, `v1.69.0` e `v1.68.1`. A sessão AWS local retornou EKS `1.34`, `1.35`, `1.36` e `1.37` em `STANDARD_SUPPORT` em `sa-east-1`. A combinação das três releases, quatro variantes EKS, uma ECS e duas arquiteturas produziu 30 caminhos SSM exatos. O EC2 confirmou as 30 AMIs como públicas, com arquitetura consistente, estado disponível e publisher `amazon`. Os 54 alvos da matriz incluem Managed Node Groups e Karpenter para a mesma AMI EKS. O dry-run gerou 12 solicitações, 12 resultados simulados e 12 eventos `PREPARED`, com 42 alvos adiados pelo limite de execução.
+Em 30/11/2026 UTC, o adaptador local leu 123 releases estáveis do GitHub e montou a janela `v1.70.0`, `v1.69.0` e `v1.68.1`. A sessão AWS local retornou EKS `1.34`, `1.35`, `1.36` e `1.37` em `STANDARD_SUPPORT` em `sa-east-1`. A combinação das três releases, quatro variantes EKS, uma ECS e duas arquiteturas produziu 30 caminhos SSM exatos. O EC2 confirmou as 30 AMIs como públicas, com arquitetura consistente, estado disponível e publisher `amazon`. Os 54 alvos da matriz incluem Managed Node Groups e Karpenter para a mesma AMI EKS. O dry-run gerou 12 solicitações, 12 resultados simulados e 12 eventos `PREPARED`, com 42 alvos adiados pelo limite de execução. [Registro das 30 AMIs observadas](evidence/aws-local-readback.json)
 
 | Família | Arquitetura | Release | AMI em `sa-east-1` |
 |---|---|---|---|
@@ -34,7 +34,7 @@ aws ec2 describe-images --region sa-east-1 --image-ids ami-058c81526e5b2bf5f \
 | H85 | PASS local. OIDC pendente. | Quatro minors EKS em `STANDARD_SUPPORT`. |
 | H86 | PASS local. OIDC pendente. | 30 AMIs com imagem pública, arquitetura esperada, publisher Amazon e estado disponível. |
 | H87 | PASS local. Persistência AWS pendente. | 54 combinações e 12 eventos preparados no dry-run. |
-| H88 | Pendente. | A política proposta está em [Permissões](aws-permissions.md). |
+| H88 | PASS na política proposta. Validação da role pendente. | `simulate-custom-policy` autorizou as cinco leituras dentro do escopo e retornou `implicitDeny` para parâmetros privados fictícios, operações de criação, IAM administrativo e outra região. [Política](aws-permissions.md) |
 | H89 | Pendente. | A segunda inspeção deverá confirmar a configuração IAM convergida com zero escritas. |
 | H90 | PASS no ensaio local. | O ensaio executou leituras de AWS e GitHub e simulou o runtime em Python. |
 
