@@ -1,2 +1,38 @@
-# bottlerocket-version-watcher-poc
-Laboratório público de descoberta e certificação simulada de versões Bottlerocket
+# Bottlerocket Version Watcher
+
+POC pública que descobre releases estáveis oficiais, mantém uma janela global por SemVer e calcula o que pode ser testado para EKS e ECS sobre EC2. A publicação de uma release, a elegibilidade da combinação, a disponibilidade de AMI e o resultado do teste são registros independentes.
+
+| Modo | Fonte e saída |
+|---|---|
+| `public-live` | GitHub Releases e variantes do código upstream na revisão publicada. Sem acesso AWS, consultas EKS e SSM ficam `NOT_EXECUTED`. |
+| `fixture` | Dados sintéticos e resultado simulado. O workflow usa um job de leitura, com artefato separado do catálogo real. |
+| `aws-read-only` | Adaptador de leitura preparado para injeção de clientes autorizados. A CLI pessoal oferece os dois modos acima. |
+
+## Executar localmente
+
+Pré-requisitos: Python 3.12 e Git. A árvore do projeto deve ter pelo menos um commit para registrar a revisão de código.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+PYTHONPATH=src .venv/bin/python -m watcher --mode fixture --dry-run --output .watcher/fixture
+PYTHONPATH=src .venv/bin/python -m watcher --mode public-live --dry-run --output .watcher/live
+```
+
+Use um diretório de saída novo a cada execução. A configuração fica em [watcher.json](config/watcher.json). A região inicial é `sa-east-1`, com `x86_64` e `arm64`. EKS usa Managed Node Groups e Karpenter como cenários consumidores. ECS usa EC2 e a família `aws-ecs-2`. NVIDIA e FIPS exigem opt-in. Para informar um módulo, use `"module": {"repository": "owner/repo", "revision": "<SHA de commit completo já resolvido>"}` e confira a revisão no repositório de origem. Apenas referências imutáveis são aceitas na política.
+
+## Executar no GitHub
+
+```sh
+gh workflow run watcher.yml --ref main -f mode=public-live
+gh workflow run watcher.yml --ref main -f mode=public-live -f dry_run=true
+gh workflow run watcher.yml --ref main -f mode=fixture
+```
+
+O agendamento é `17 */6 * * *` UTC. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
+
+Abra o resumo do run e baixe o artefato `watcher-evidence`. O `run-summary.json` mostra fonte, hora UTC, revisão, janela, contagens e SHA persistido. Na simulação, cada `requests/<id>/` inclui `test-request.json` e, quando executado, `test-result.json`. Os exemplos em `notifications/` são JSONs `PREPARED`. Consulte o catálogo operacional na branch [watcher-state](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/tree/watcher-state).
+
+- [Arquitetura e fontes](docs/architecture.md)
+- [Contratos e integração corporativa](docs/corporate-integration.md)

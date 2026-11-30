@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/schemas/common-v1.json",
+  "$defs": {
+    "revision": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:+-]+$" },
+    "timestamp": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "https_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "mode": { "enum": ["public-live", "fixture", "aws-read-only"] },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "request_id": { "type": "string", "pattern": "^request-[0-9a-f]{64}$" },
+    "correlation_id": { "type": "string", "pattern": "^target-[0-9a-f]{64}$" },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 1024 },
+    "outcome": { "enum": ["SIMULATED_PASS", "SIMULATED_FAIL"] },
+    "version": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orchestrator", "scenario", "kubernetes_version", "bottlerocket_version", "variant", "architecture", "region", "ami_id"],
+      "properties": {
+        "orchestrator": { "enum": ["EKS", "ECS"] },
+        "scenario": { "enum": ["managed", "karpenter", "ec2"] },
+        "kubernetes_version": { "type": ["string", "null"] },
+        "bottlerocket_version": { "$ref": "#/$defs/version" },
+        "variant": { "type": "string", "pattern": "^aws-[a-z0-9]+(?:-[a-z0-9.]+)*$" },
+        "architecture": { "enum": ["x86_64", "arm64"] },
+        "region": { "type": "string", "pattern": "^[a-z]{2}-[a-z0-9-]+-[0-9]+$" },
+        "ami_id": { "type": "string", "pattern": "^ami-(?:[0-9a-f]{8}|[0-9a-f]{17})$" }
+      },
+      "if": { "properties": { "orchestrator": { "const": "EKS" } } },
+      "then": {
+        "properties": {
+          "scenario": { "enum": ["managed", "karpenter"] },
+          "kubernetes_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+          "variant": { "pattern": "^aws-k8s-[0-9]+\\.[0-9]+(?:-[a-z0-9]+)*$" }
+        }
+      },
+      "else": {
+        "properties": {
+          "scenario": { "const": "ec2" },
+          "kubernetes_version": { "type": "null" },
+          "variant": { "pattern": "^aws-ecs-[0-9]+(?:-[a-z0-9]+)*$" }
+        }
+      }
+    },
+    "module": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["repository", "revision"],
+      "properties": {
+        "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "revision": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "mode", "observed_at", "code_revision", "policy_revision"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "mode": { "$ref": "#/$defs/mode" },
+        "observed_at": { "$ref": "#/$defs/timestamp" },
+        "code_revision": { "$ref": "#/$defs/revision" },
+        "policy_revision": { "$ref": "#/$defs/revision" },
+        "run_url": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/https_url" }] }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "tag", "release_id", "url", "published_at"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "release_id": { "type": "integer", "minimum": 1 },
+        "url": { "$ref": "#/$defs/https_url" },
+        "published_at": { "$ref": "#/$defs/timestamp" }
+      }
+    }
+  }
+}

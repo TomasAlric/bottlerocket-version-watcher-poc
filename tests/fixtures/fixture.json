@@ -1,0 +1,170 @@
+{
+  "as_of": "2026-11-29T00:00:00Z",
+  "releases": [
+    {
+      "id": 99001,
+      "tag_name": "v99.9.0",
+      "html_url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v99.9.0",
+      "published_at": "2026-11-01T10:00:00Z",
+      "draft": false,
+      "prerelease": false,
+      "target_commitish": "develop"
+    },
+    {
+      "id": 99002,
+      "tag_name": "v99.10.2",
+      "html_url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v99.10.2",
+      "published_at": "2026-11-02T10:00:00Z",
+      "draft": false,
+      "prerelease": false,
+      "target_commitish": "develop"
+    },
+    {
+      "id": 99003,
+      "tag_name": "v99.10.10",
+      "html_url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v99.10.10",
+      "published_at": "2026-11-03T10:00:00Z",
+      "draft": false,
+      "prerelease": false,
+      "target_commitish": "develop"
+    },
+    {
+      "id": 99004,
+      "tag_name": "v99.10.1",
+      "html_url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v99.10.1",
+      "published_at": "2026-11-04T10:00:00Z",
+      "draft": false,
+      "prerelease": false,
+      "target_commitish": "develop"
+    }
+  ],
+  "evidence": {
+    "source": "fixture: synthetic release, EKS and SSM observations",
+    "eks_support": {
+      "sa-east-1": {
+        "source": "fixture: synthetic DescribeClusterVersions observations",
+        "status": "CONFIRMED",
+        "observed_at": "2026-11-28T00:00:00Z",
+        "valid_until": "2026-11-30T00:00:00Z",
+        "versions": {
+          "1.35": {
+            "status": "STANDARD_SUPPORT",
+            "end_of_standard_support": "2027-05-01T00:00:00Z",
+            "end_of_extended_support": "2028-05-01T00:00:00Z"
+          },
+          "1.34": {
+            "status": "EXTENDED_SUPPORT",
+            "end_of_standard_support": "2026-11-01T00:00:00Z",
+            "end_of_extended_support": "2027-11-01T00:00:00Z"
+          }
+        }
+      }
+    },
+    "release_variants": {
+      "99.9.0": {
+        "tag": "v99.9.0",
+        "source": "fixture: synthetic variant inventory associated with this release tag",
+        "observed_at": "2026-11-29T00:00:00Z",
+        "variants": [
+          "aws-ecs-2",
+          "aws-k8s-1.35",
+          "aws-k8s-1.34"
+        ],
+        "status": "CONFIRMED"
+      },
+      "99.10.2": {
+        "tag": "v99.10.2",
+        "source": "fixture: synthetic variant inventory associated with this release tag",
+        "observed_at": "2026-11-29T00:00:00Z",
+        "variants": [
+          "aws-ecs-2",
+          "aws-k8s-1.35",
+          "aws-k8s-1.34"
+        ],
+        "status": "CONFIRMED"
+      },
+      "99.10.10": {
+        "tag": "v99.10.10",
+        "source": "fixture: synthetic variant inventory associated with this release tag",
+        "observed_at": "2026-11-29T00:00:00Z",
+        "variants": [
+          "aws-ecs-2",
+          "aws-k8s-1.35",
+          "aws-k8s-1.34"
+        ],
+        "status": "CONFIRMED"
+      },
+      "99.10.1": {
+        "tag": "v99.10.1",
+        "source": "fixture: synthetic variant inventory associated with this release tag",
+        "observed_at": "2026-11-29T00:00:00Z",
+        "variants": [
+          "aws-ecs-2",
+          "aws-k8s-1.34"
+        ],
+        "status": "CONFIRMED"
+      }
+    },
+    "amis": {
+      "sa-east-1": {
+        "/aws/service/bottlerocket/aws-ecs-2/x86_64/99.10.10/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/99.10.10/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "CONFIRMED",
+          "observed_at": "2026-11-29T00:00:00Z",
+          "ami_id": "ami-00000000000000001",
+          "parameter_version": 4
+        },
+        "/aws/service/bottlerocket/aws-ecs-2/arm64/99.10.10/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/99.10.10/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "CONFIRMED",
+          "observed_at": "2026-11-29T00:00:00Z",
+          "ami_id": "ami-00000000000000002",
+          "parameter_version": 4
+        },
+        "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/99.10.10/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/99.10.10/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "CONFIRMED",
+          "observed_at": "2026-11-29T00:00:00Z",
+          "ami_id": "ami-00000000000000003",
+          "parameter_version": 4
+        },
+        "/aws/service/bottlerocket/aws-k8s-1.35/arm64/99.10.10/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/99.10.10/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "PENDING",
+          "observed_at": "2026-11-29T00:00:00Z"
+        },
+        "/aws/service/bottlerocket/aws-ecs-2/x86_64/99.10.2/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/99.10.2/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "CONFIRMED",
+          "observed_at": "2026-11-29T00:00:00Z",
+          "ami_id": "ami-00000000000000004",
+          "parameter_version": 4
+        },
+        "/aws/service/bottlerocket/aws-ecs-2/arm64/99.10.2/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/99.10.2/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "NOT_EXECUTED",
+          "observed_at": "2026-11-29T00:00:00Z"
+        },
+        "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/99.10.2/image_id": {
+          "region": "sa-east-1",
+          "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/99.10.2/image_id",
+          "source": "fixture: synthetic SSM GetParameter observation",
+          "status": "QUERY_ERROR",
+          "observed_at": "2026-11-29T00:00:00Z"
+        }
+      }
+    }
+  }
+}

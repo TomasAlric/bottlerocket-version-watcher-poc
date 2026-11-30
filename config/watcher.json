@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "window_size": 3,
+  "max_targets": 12,
+  "regions": ["sa-east-1"],
+  "architectures": ["x86_64", "arm64"],
+  "eks": {
+    "scenarios": ["managed", "karpenter"],
+    "flavors": ["standard"]
+  },
+  "ecs": {
+    "variants": ["aws-ecs-2"]
+  }
+}
