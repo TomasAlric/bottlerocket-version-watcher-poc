@@ -11,7 +11,7 @@
     "correlation_id": { "$ref": "common-v1.json#/$defs/correlation_id" },
     "content_digest": { "$ref": "common-v1.json#/$defs/digest" },
     "target": { "$ref": "common-v1.json#/$defs/target" },
-    "mode": { "enum": ["fixture", "aws-read-only"] },
+    "mode": { "const": "fixture" },
     "policy_revision": { "$ref": "common-v1.json#/$defs/revision" },
     "suite_revision": { "$ref": "common-v1.json#/$defs/revision" },
     "module": { "$ref": "common-v1.json#/$defs/module" },

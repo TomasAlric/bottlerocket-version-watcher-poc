@@ -6,9 +6,13 @@ on:
     inputs:
       mode:
         type: choice
-        options: [aws-read-only, public-live, fixture]
-        default: public-live
+        options: [automatic, aws-read-only, public-live, fixture]
+        default: automatic
       dry_run:
+        type: boolean
+        default: false
+      ssm_only:
+        description: Preview EKS and public SSM evidence without running EC2 verification
         type: boolean
         default: false
       retry_request_id:
@@ -19,11 +23,38 @@ permissions: {}
 concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'bottlerocket-watcher-state' || github.run_id }}
   cancel-in-progress: false
-env:
-  WATCHER_MODE: ${{ inputs.mode || (vars.WATCHER_AWS_ACTIVE == 'true' && 'aws-read-only' || 'public-live') }}
 jobs:
+  mode:
+    if: github.repository == 'TomasAlric/bottlerocket-version-watcher-poc' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      selected: ${{ steps.mode.outputs.selected }}
+    steps:
+      - name: Resolve the requested or automatic mode
+        id: mode
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
+          AWS_ACTIVE: ${{ vars.WATCHER_AWS_ACTIVE }}
+          SSM_ONLY: ${{ inputs.ssm_only }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          case "$REQUESTED_MODE" in
+            ''|automatic)
+              if [[ "$AWS_ACTIVE" == true ]]; then selected=aws-read-only; else selected=public-live; fi
+              ;;
+            aws-read-only|public-live|fixture) selected="$REQUESTED_MODE" ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$SSM_ONLY" == true && ( "$selected" != aws-read-only || "$DRY_RUN" != true ) ]]; then
+            echo "SSM-only collection requires an AWS dry-run" >&2
+            exit 1
+          fi
+          echo "selected=$selected" >> "$GITHUB_OUTPUT"
+          echo "Selected mode **$selected** for **$GITHUB_EVENT_NAME**" >> "$GITHUB_STEP_SUMMARY"
   aws:
-    if: github.repository == 'TomasAlric/bottlerocket-version-watcher-poc' && github.ref == 'refs/heads/main' && (inputs.mode == 'aws-read-only' || (github.event_name == 'schedule' && vars.WATCHER_AWS_ACTIVE == 'true'))
+    needs: mode
+    if: needs.mode.outputs.selected == 'aws-read-only'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -55,8 +86,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          SSM_ONLY: ${{ inputs.ssm_only }}
           PYTHONPATH: src
-        run: python -m watcher --mode aws-read-only --collect-aws --output "$RUNNER_TEMP/aws-evidence"
+        run: |
+          args=(--mode aws-read-only --collect-aws --output "$RUNNER_TEMP/aws-evidence")
+          if [[ "$SSM_ONLY" == true ]]; then args+=(--ssm-only); fi
+          python -m watcher "${args[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: upload
         if: always()
@@ -65,8 +100,10 @@ jobs:
           path: ${{ runner.temp }}/aws-evidence/
           if-no-files-found: ignore
   preview:
-    needs: aws
-    if: always() && !cancelled() && github.repository == 'TomasAlric/bottlerocket-version-watcher-poc' && github.ref == 'refs/heads/main' && (inputs.mode == 'fixture' || inputs.dry_run) && (needs.aws.result == 'success' || (needs.aws.result == 'skipped' && inputs.mode != 'aws-read-only'))
+    needs: [mode, aws]
+    if: ${{ !cancelled() && needs.mode.result == 'success' && (needs.mode.outputs.selected == 'fixture' || inputs.dry_run == true) && (needs.mode.outputs.selected != 'aws-read-only' || needs.aws.result == 'success') }}
+    env:
+      WATCHER_MODE: ${{ needs.mode.outputs.selected }}
     runs-on: ubuntu-latest
     timeout-minutes: 7
     permissions:
@@ -103,8 +140,10 @@ jobs:
           path: ${{ runner.temp }}/watcher-evidence/
           if-no-files-found: error
   persist:
-    needs: aws
-    if: always() && !cancelled() && github.repository == 'TomasAlric/bottlerocket-version-watcher-poc' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode != 'fixture') && !inputs.dry_run && (needs.aws.result == 'success' || (needs.aws.result == 'skipped' && inputs.mode != 'aws-read-only' && (github.event_name != 'schedule' || vars.WATCHER_AWS_ACTIVE != 'true')))
+    needs: [mode, aws]
+    if: ${{ !cancelled() && needs.mode.result == 'success' && needs.mode.outputs.selected != 'fixture' && inputs.dry_run != true && (needs.mode.outputs.selected != 'aws-read-only' || needs.aws.result == 'success') }}
+    env:
+      WATCHER_MODE: ${{ needs.mode.outputs.selected }}
     runs-on: ubuntu-latest
     timeout-minutes: 7
     permissions:

@@ -94,8 +94,8 @@ def reconcile(state, releases, policy, origin, suite_revision, *, evidence=None,
     validate_state(state, mode)
     if not releases:
         raise ValueError("An empty upstream collection cannot replace the catalog")
-    if simulate and mode not in {"fixture", "aws-read-only"}:
-        raise ValueError("Simulation requires fixture or AWS-backed targets")
+    if simulate and mode != "fixture":
+        raise ValueError("Simulation requires isolated fixture mode")
     result = copy.deepcopy(state)
     window = [release["version"] for release in releases[:policy["window_size"]]]
     result["window"] = window
@@ -142,7 +142,7 @@ def reconcile(state, releases, policy, origin, suite_revision, *, evidence=None,
         availability = row["availability"]["status"]
         row["certification"] = "NOT_REQUESTED"
         row["request_id"] = None
-        if row["eligibility"]["status"] != "CONFIRMED" or availability != "CONFIRMED":
+        if mode == "public-live" or row["eligibility"]["status"] != "CONFIRMED" or availability != "CONFIRMED":
             continue
 
         request = make_request(
@@ -175,8 +175,7 @@ def reconcile(state, releases, policy, origin, suite_revision, *, evidence=None,
         raise ValueError("Retry target is no longer eligible for this policy, suite or image")
 
     if simulate:
-        outcomes = ("SIMULATED_PASS", "SIMULATED_FAIL") if mode == "fixture" else ["SIMULATED_PASS"] * len(new_requests)
-        executions = list(zip(new_requests, outcomes))
+        executions = list(zip(new_requests, ("SIMULATED_PASS", "SIMULATED_FAIL")))
         pending = sum(
             row["eligibility"]["status"] != "EXCLUDED"
             and (result["requests"].get(row["request_id"], {}).get("result") is None)
@@ -184,7 +183,7 @@ def reconcile(state, releases, policy, origin, suite_revision, *, evidence=None,
         ) - len(executions)
         for request, outcome in executions:
             simulated = make_simulated_result(
-                request, outcome, evidence=origin, summary=f"Deterministic {mode} simulation: {outcome}",
+                request, outcome, evidence=origin, summary=f"Deterministic fixture simulation: {outcome}",
             )
             apply_result(result, simulated, pending_targets=pending, partial_coverage=pending > 0)
 

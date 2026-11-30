@@ -15,7 +15,7 @@
     "attempt": { "$ref": "common-v1.json#/$defs/attempt" },
     "target": { "$ref": "common-v1.json#/$defs/target" },
     "release": { "$ref": "common-v1.json#/$defs/release" },
-    "mode": { "enum": ["fixture", "aws-read-only"] },
+    "mode": { "const": "fixture" },
     "simulated": { "const": true },
     "delivery": { "const": "PREPARED" },
     "outcome": { "$ref": "common-v1.json#/$defs/outcome" },

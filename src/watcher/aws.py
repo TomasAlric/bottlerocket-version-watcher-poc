@@ -60,6 +60,7 @@ class AwsCli:
     def describe_image(self, image_id):
         return self.call(
             "ec2 describe-images", "--image-ids", image_id, "--owners", "amazon",
+            "--filters", "Name=is-public,Values=true",
             "--include-deprecated", "--include-disabled", no_paginate=True,
         )["Images"]
 
@@ -76,7 +77,7 @@ def verify_role(client, expected_arn, session):
     raise DiscoveryError("STS_IDENTITY_MISMATCH", "STS did not return the expected dedicated role session")
 
 
-def _image_observation(client, target, observed_at):
+def _image_observation(client, target, observed_at, *, verify_ec2=True):
     observation = ami_availability(
         client, variant=target["variant"], architecture=target["architecture"],
         version=target["bottlerocket_version"], region=target["region"], observed_at=observed_at,
@@ -84,6 +85,9 @@ def _image_observation(client, target, observed_at):
     if observation["status"] != "CONFIRMED":
         return observation
     ami_id = observation["ami_id"]
+    if not verify_ec2:
+        return {**observation, "discovered_ami_id": ami_id, "ami_id": None,
+                "status": "PENDING", "reason": "EC2_VERIFICATION_NOT_EXECUTED"}
     observation.update(
         source="AWS SSM GetParameter + EC2 DescribeImages", discovered_ami_id=ami_id, ami_id=None,
     )
@@ -123,7 +127,7 @@ def _image_observation(client, target, observed_at):
     return {**observation, "ami_id": ami_id, "reason": "SSM_AND_EC2_CONFIRMED"}
 
 
-def collect_observations(releases, policy, evidence, observed_at, *, client_factory=AwsCli):
+def collect_observations(releases, policy, evidence, observed_at, *, verify_ec2=True, client_factory=AwsCli):
     if policy["regions"] != [REGION]:
         raise ValueError(f"AWS reads are scoped to {REGION}")
     client = client_factory(REGION)
@@ -139,7 +143,7 @@ def collect_observations(releases, policy, evidence, observed_at, *, client_fact
         for row in rows
         if row["eligibility"]["status"] == "CONFIRMED" and row["availability"]["parameter"]
     }
-    observe = partial(_image_observation, client, observed_at=observed_at)
+    observe = partial(_image_observation, client, observed_at=observed_at, verify_ec2=verify_ec2)
     with ThreadPoolExecutor(max_workers=4) as pool:
         observations = dict(zip(targets, pool.map(observe, targets.values())))
     failures = sorted({
@@ -147,4 +151,5 @@ def collect_observations(releases, policy, evidence, observed_at, *, client_fact
     })
     if failures:
         raise DiscoveryError("AWS_AMI_INCOMPLETE", f"AMI collection failed ({', '.join(failures)})")
-    return {**evidence, "amis": {REGION: observations}}
+    return {**evidence, "amis": {REGION: observations},
+            "image_verification": "SSM_AND_EC2" if verify_ec2 else "SSM_ONLY"}

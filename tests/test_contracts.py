@@ -87,12 +87,10 @@ class ContractTests(unittest.TestCase):
             validate_result(spec, None)
         with self.assertRaises(ContractError):
             result(spec, "PASS")
-        live = request(
-            mode="public-live",
-            origin={**PROVENANCE, "mode": "public-live"},
-        )
-        with self.assertRaises(ContractError):
-            make_simulated_result(live, "SIMULATED_PASS", evidence=live["origin"], summary="Synthetic only")
+        for mode in ("public-live", "aws-read-only"):
+            live = request(mode=mode, origin={**PROVENANCE, "mode": mode})
+            with self.subTest(mode=mode), self.assertRaises(ContractError):
+                make_simulated_result(live, "SIMULATED_PASS", evidence=live["origin"], summary="Synthetic only")
 
     def test_h74_reject_mismatches_and_invalid_objects(self):
         spec = request(module={"repository": "example/module", "revision": "a" * 40})
