@@ -649,25 +649,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/x86_64/1.70.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-08-02T00:00:00Z",
             "end_of_standard_support": "2027-08-02T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-06-02T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
@@ -676,7 +676,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-8ecbf1b60473e226c46608b26d48154c4c186297b1554e8b27a38d99a8ec4ef2",
         "target": {
           "ami_id": "ami-030178febc066a36c",
           "architecture": "x86_64",
@@ -688,13 +688,74 @@
           "variant": "aws-k8s-1.36"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-030178febc066a36c",
+              "ec2": {
+                "architecture": "x86_64",
+                "deprecation_time": "2028-11-17T00:18:57.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/x86_64/1.70.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-08-02T00:00:00Z",
+                "end_of_standard_support": "2027-08-02T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-06-02T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "tag": "v1.70.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-030178febc066a36c",
+              "architecture": "x86_64",
+              "bottlerocket_version": "1.70.0",
+              "kubernetes_version": "1.36",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "karpenter",
+              "variant": "aws-k8s-1.36"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1024,25 +1085,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/x86_64/1.69.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2027-12-02T00:00:00Z",
             "end_of_standard_support": "2026-12-02T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2025-10-02T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
@@ -1051,7 +1112,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-77b0cf290a1c965c07a3cb2e48ca66b7293d14e3f1b50389dd02c35ded0e1352",
         "target": {
           "ami_id": "ami-0544b3c4a2eb9e1b7",
           "architecture": "x86_64",
@@ -1063,13 +1124,74 @@
           "variant": "aws-k8s-1.34"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-0544b3c4a2eb9e1b7",
+              "ec2": {
+                "architecture": "x86_64",
+                "deprecation_time": "2028-11-07T21:28:09.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/x86_64/1.69.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2027-12-02T00:00:00Z",
+                "end_of_standard_support": "2026-12-02T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2025-10-02T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=be6a1e85542019b23e437f625c3d6556c941ca33",
+                "tag": "v1.69.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-0544b3c4a2eb9e1b7",
+              "architecture": "x86_64",
+              "bottlerocket_version": "1.69.0",
+              "kubernetes_version": "1.34",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "managed",
+              "variant": "aws-k8s-1.34"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1277,25 +1399,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/x86_64/1.70.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-12-01T00:00:00Z",
             "end_of_standard_support": "2027-12-01T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-10-01T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
@@ -1304,7 +1426,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-dc2eff5090683cca9ec4dd72933e0d46b7a2a9eba9098c91a81b7379a8de6de1",
         "target": {
           "ami_id": "ami-06a00c88e2a4d4569",
           "architecture": "x86_64",
@@ -1316,13 +1438,74 @@
           "variant": "aws-k8s-1.37"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-06a00c88e2a4d4569",
+              "ec2": {
+                "architecture": "x86_64",
+                "deprecation_time": "2028-11-17T00:19:35.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/x86_64/1.70.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-12-01T00:00:00Z",
+                "end_of_standard_support": "2027-12-01T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-10-01T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "tag": "v1.70.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-06a00c88e2a4d4569",
+              "architecture": "x86_64",
+              "bottlerocket_version": "1.70.0",
+              "kubernetes_version": "1.37",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "karpenter",
+              "variant": "aws-k8s-1.37"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1338,25 +1521,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.70.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-03-27T00:00:00Z",
             "end_of_standard_support": "2027-03-27T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-01-27T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
@@ -1365,7 +1548,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-35c1b7db6ec25e791bc20a6e767cdb115ffe6ebcaadd5c512058df35d94546d2",
         "target": {
           "ami_id": "ami-0b63333a31d4e37c7",
           "architecture": "x86_64",
@@ -1377,13 +1560,74 @@
           "variant": "aws-k8s-1.35"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-0b63333a31d4e37c7",
+              "ec2": {
+                "architecture": "x86_64",
+                "deprecation_time": "2028-11-17T00:18:56.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.70.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-03-27T00:00:00Z",
+                "end_of_standard_support": "2027-03-27T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-01-27T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "tag": "v1.70.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-0b63333a31d4e37c7",
+              "architecture": "x86_64",
+              "bottlerocket_version": "1.70.0",
+              "kubernetes_version": "1.35",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "karpenter",
+              "variant": "aws-k8s-1.35"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1652,25 +1896,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/arm64/1.69.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2027-12-02T00:00:00Z",
             "end_of_standard_support": "2026-12-02T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2025-10-02T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
@@ -1679,7 +1923,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-9f5445ca363030116a95d62c9c0cdc4f0faed51b5348c274e547e996ba6b5f23",
         "target": {
           "ami_id": "ami-056145eda700eb08b",
           "architecture": "arm64",
@@ -1691,13 +1935,74 @@
           "variant": "aws-k8s-1.34"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-056145eda700eb08b",
+              "ec2": {
+                "architecture": "arm64",
+                "deprecation_time": "2028-11-07T21:27:57.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/arm64/1.69.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2027-12-02T00:00:00Z",
+                "end_of_standard_support": "2026-12-02T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2025-10-02T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=be6a1e85542019b23e437f625c3d6556c941ca33",
+                "tag": "v1.69.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-056145eda700eb08b",
+              "architecture": "arm64",
+              "bottlerocket_version": "1.69.0",
+              "kubernetes_version": "1.34",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "managed",
+              "variant": "aws-k8s-1.34"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1713,25 +2018,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/arm64/1.70.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-12-01T00:00:00Z",
             "end_of_standard_support": "2027-12-01T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-10-01T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
@@ -1740,7 +2045,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-6e687d888b093017142b2eba59fe1dca44e8fea4f242b2529cf6c02261711cc6",
         "target": {
           "ami_id": "ami-0a7a4a17c195d58d3",
           "architecture": "arm64",
@@ -1752,13 +2057,74 @@
           "variant": "aws-k8s-1.37"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-0a7a4a17c195d58d3",
+              "ec2": {
+                "architecture": "arm64",
+                "deprecation_time": "2028-11-17T00:19:03.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/arm64/1.70.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-12-01T00:00:00Z",
+                "end_of_standard_support": "2027-12-01T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-10-01T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "tag": "v1.70.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-0a7a4a17c195d58d3",
+              "architecture": "arm64",
+              "bottlerocket_version": "1.70.0",
+              "kubernetes_version": "1.37",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "karpenter",
+              "variant": "aws-k8s-1.37"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1835,25 +2201,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.69.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-03-27T00:00:00Z",
             "end_of_standard_support": "2027-03-27T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-01-27T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
@@ -1862,7 +2228,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-e98d6f7a1cb7fdefff908bcbd14d6f99e0ef3fdcbbcc0b9e21e578502d97c650",
         "target": {
           "ami_id": "ami-0c9df73867f3782aa",
           "architecture": "x86_64",
@@ -1874,13 +2240,74 @@
           "variant": "aws-k8s-1.35"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-0c9df73867f3782aa",
+              "ec2": {
+                "architecture": "x86_64",
+                "deprecation_time": "2028-11-07T21:27:59.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.69.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-03-27T00:00:00Z",
+                "end_of_standard_support": "2027-03-27T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-01-27T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=be6a1e85542019b23e437f625c3d6556c941ca33",
+                "tag": "v1.69.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-0c9df73867f3782aa",
+              "architecture": "x86_64",
+              "bottlerocket_version": "1.69.0",
+              "kubernetes_version": "1.35",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "managed",
+              "variant": "aws-k8s-1.35"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -1896,25 +2323,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.70.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-03-27T00:00:00Z",
             "end_of_standard_support": "2027-03-27T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-01-27T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
@@ -1923,7 +2350,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-2ee084ad23a84293220dec22a80b17c8229fbd2e7228e3f4901fc2e74f72a5d0",
         "target": {
           "ami_id": "ami-04d73bf3b0d1231f0",
           "architecture": "arm64",
@@ -1935,13 +2362,74 @@
           "variant": "aws-k8s-1.35"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-04d73bf3b0d1231f0",
+              "ec2": {
+                "architecture": "arm64",
+                "deprecation_time": "2028-11-17T00:19:00.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.70.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-03-27T00:00:00Z",
+                "end_of_standard_support": "2027-03-27T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-01-27T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "tag": "v1.70.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-04d73bf3b0d1231f0",
+              "architecture": "arm64",
+              "bottlerocket_version": "1.70.0",
+              "kubernetes_version": "1.35",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "karpenter",
+              "variant": "aws-k8s-1.35"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -2018,14 +2506,14 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/1.69.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
@@ -2036,7 +2524,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-ecfdf2e600203a091d4da64cd5311dc754e90219b7383f4e5486fe1fe74f3f10",
         "target": {
           "ami_id": "ami-023ac510995dd8458",
           "architecture": "arm64",
@@ -2126,14 +2614,65 @@
               "variant": "aws-ecs-2"
             }
           }
+        },
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-023ac510995dd8458",
+              "ec2": {
+                "architecture": "arm64",
+                "deprecation_time": "2028-11-07T21:28:24.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/1.69.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "variant_evidence": {
+                "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=be6a1e85542019b23e437f625c3d6556c941ca33",
+                "tag": "v1.69.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-023ac510995dd8458",
+              "architecture": "arm64",
+              "bottlerocket_version": "1.69.0",
+              "kubernetes_version": null,
+              "orchestrator": "ECS",
+              "region": "sa-east-1",
+              "scenario": "ec2",
+              "variant": "aws-ecs-2"
+            }
+          }
         }
       ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -2341,25 +2880,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/arm64/1.70.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-08-02T00:00:00Z",
             "end_of_standard_support": "2027-08-02T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-06-02T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
@@ -2368,7 +2907,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-44d89a1449c4d1c2f673e941d754385300724fcb0ee70a836a0137a8e1617a2b",
         "target": {
           "ami_id": "ami-0b2e9aee6aaa4bf67",
           "architecture": "arm64",
@@ -2380,13 +2919,74 @@
           "variant": "aws-k8s-1.36"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-0b2e9aee6aaa4bf67",
+              "ec2": {
+                "architecture": "arm64",
+                "deprecation_time": "2028-11-17T00:19:08.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/arm64/1.70.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-08-02T00:00:00Z",
+                "end_of_standard_support": "2027-08-02T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-06-02T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=59b0684a040705cebc4af1658f5e16a0c528e73f",
+                "tag": "v1.70.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.70.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-0b2e9aee6aaa4bf67",
+              "architecture": "arm64",
+              "bottlerocket_version": "1.70.0",
+              "kubernetes_version": "1.36",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "karpenter",
+              "variant": "aws-k8s-1.36"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -2646,25 +3246,25 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.69.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
           "support": {
             "end_of_extended_support": "2028-03-27T00:00:00Z",
             "end_of_standard_support": "2027-03-27T00:00:00Z",
-            "observed_at": "2026-11-30T02:19:20Z",
+            "observed_at": "2026-11-30T02:20:38Z",
             "release_date": "2026-01-27T00:00:00Z",
             "source": "AWS EKS DescribeClusterVersions",
             "status": "STANDARD_SUPPORT",
-            "valid_until": "2026-11-30T08:19:20Z"
+            "valid_until": "2026-11-30T08:20:38Z"
           },
           "variant_evidence": {
             "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
@@ -2673,7 +3273,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-23f112275608913600bd82800191e61e9ae30d83a4d2ea1c348da8112082f373",
         "target": {
           "ami_id": "ami-0d0a7ba32cdb2f350",
           "architecture": "arm64",
@@ -2685,13 +3285,74 @@
           "variant": "aws-k8s-1.35"
         }
       },
-      "history": [],
+      "history": [
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-0d0a7ba32cdb2f350",
+              "ec2": {
+                "architecture": "arm64",
+                "deprecation_time": "2028-11-07T21:28:28.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.69.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "support": {
+                "end_of_extended_support": "2028-03-27T00:00:00Z",
+                "end_of_standard_support": "2027-03-27T00:00:00Z",
+                "observed_at": "2026-11-30T02:19:20Z",
+                "release_date": "2026-01-27T00:00:00Z",
+                "source": "AWS EKS DescribeClusterVersions",
+                "status": "STANDARD_SUPPORT",
+                "valid_until": "2026-11-30T08:19:20Z"
+              },
+              "variant_evidence": {
+                "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=be6a1e85542019b23e437f625c3d6556c941ca33",
+                "tag": "v1.69.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-0d0a7ba32cdb2f350",
+              "architecture": "arm64",
+              "bottlerocket_version": "1.69.0",
+              "kubernetes_version": "1.35",
+              "orchestrator": "EKS",
+              "region": "sa-east-1",
+              "scenario": "managed",
+              "variant": "aws-k8s-1.35"
+            }
+          }
+        }
+      ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -2960,14 +3621,14 @@
             "publisher": "amazon",
             "state": "available"
           },
-          "observed_at": "2026-11-30T02:19:20Z",
+          "observed_at": "2026-11-30T02:20:38Z",
           "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/1.69.0/image_id",
           "parameter_version": 1,
           "reason": "SSM_AND_EC2_CONFIRMED",
           "source": "AWS SSM GetParameter + EC2 DescribeImages",
           "status": "CONFIRMED"
         },
-        "certification": "DEFERRED_BY_LIMIT",
+        "certification": "PENDING",
         "eligibility": {
           "reason": "RELEASE_VARIANT_CONFIRMED",
           "status": "CONFIRMED",
@@ -2978,7 +3639,7 @@
             "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
           }
         },
-        "request_id": null,
+        "request_id": "request-f420d07521785df3a861e92265f7f8c09b47c586ae0c4b25782580a90d164059",
         "target": {
           "ami_id": "ami-030cd6cbfbb45d673",
           "architecture": "x86_64",
@@ -3068,14 +3729,65 @@
               "variant": "aws-ecs-2"
             }
           }
+        },
+        {
+          "active": true,
+          "observed": {
+            "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+            "mode": "aws-read-only",
+            "observed_at": "2026-11-30T02:19:20Z",
+            "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+            "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+            "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+          },
+          "record": {
+            "availability": {
+              "discovered_ami_id": "ami-030cd6cbfbb45d673",
+              "ec2": {
+                "architecture": "x86_64",
+                "deprecation_time": "2028-11-07T21:26:29.000Z",
+                "public": true,
+                "publisher": "amazon",
+                "state": "available"
+              },
+              "observed_at": "2026-11-30T02:19:20Z",
+              "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/1.69.0/image_id",
+              "parameter_version": 1,
+              "reason": "SSM_AND_EC2_CONFIRMED",
+              "source": "AWS SSM GetParameter + EC2 DescribeImages",
+              "status": "CONFIRMED"
+            },
+            "certification": "DEFERRED_BY_LIMIT",
+            "eligibility": {
+              "reason": "RELEASE_VARIANT_CONFIRMED",
+              "status": "CONFIRMED",
+              "variant_evidence": {
+                "commit": "be6a1e85542019b23e437f625c3d6556c941ca33",
+                "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/contents/variants?ref=be6a1e85542019b23e437f625c3d6556c941ca33",
+                "tag": "v1.69.0",
+                "tag_source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/commits/refs%2Ftags%2Fv1.69.0"
+              }
+            },
+            "request_id": null,
+            "target": {
+              "ami_id": "ami-030cd6cbfbb45d673",
+              "architecture": "x86_64",
+              "bottlerocket_version": "1.69.0",
+              "kubernetes_version": null,
+              "orchestrator": "ECS",
+              "region": "sa-east-1",
+              "scenario": "ec2",
+              "variant": "aws-ecs-2"
+            }
+          }
         }
       ],
       "observed": {
         "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
         "mode": "aws-read-only",
-        "observed_at": "2026-11-30T02:19:20Z",
+        "observed_at": "2026-11-30T02:20:38Z",
         "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
-        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340117502/attempts/1",
+        "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
         "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
       }
     },
@@ -6929,6 +7641,102 @@
       },
       "result": null
     },
+    "request-23f112275608913600bd82800191e61e9ae30d83a4d2ea1c348da8112082f373": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "23f112275608913600bd82800191e61e9ae30d83a4d2ea1c348da8112082f373",
+        "correlation_id": "target-ea69aa433618942e416e21c380dd89143aa7a2c0b1bb57dc80144962269c3dfe",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-23f112275608913600bd82800191e61e9ae30d83a4d2ea1c348da8112082f373",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-0d0a7ba32cdb2f350",
+          "architecture": "arm64",
+          "bottlerocket_version": "1.69.0",
+          "kubernetes_version": "1.35",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "managed",
+          "variant": "aws-k8s-1.35"
+        }
+      },
+      "result": null
+    },
+    "request-2ee084ad23a84293220dec22a80b17c8229fbd2e7228e3f4901fc2e74f72a5d0": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "2ee084ad23a84293220dec22a80b17c8229fbd2e7228e3f4901fc2e74f72a5d0",
+        "correlation_id": "target-9c59c2802edc5ec1088192924235c8455c73a075a06dc55a0bbc023c4fdd068d",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-2ee084ad23a84293220dec22a80b17c8229fbd2e7228e3f4901fc2e74f72a5d0",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-04d73bf3b0d1231f0",
+          "architecture": "arm64",
+          "bottlerocket_version": "1.70.0",
+          "kubernetes_version": "1.35",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "karpenter",
+          "variant": "aws-k8s-1.35"
+        }
+      },
+      "result": null
+    },
+    "request-35c1b7db6ec25e791bc20a6e767cdb115ffe6ebcaadd5c512058df35d94546d2": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "35c1b7db6ec25e791bc20a6e767cdb115ffe6ebcaadd5c512058df35d94546d2",
+        "correlation_id": "target-a713a8de5a1d2078c689c282517f745f57ee8a0876f8b2b131f505f252f9107c",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-35c1b7db6ec25e791bc20a6e767cdb115ffe6ebcaadd5c512058df35d94546d2",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-0b63333a31d4e37c7",
+          "architecture": "x86_64",
+          "bottlerocket_version": "1.70.0",
+          "kubernetes_version": "1.35",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "karpenter",
+          "variant": "aws-k8s-1.35"
+        }
+      },
+      "result": null
+    },
     "request-41abaa4f333f13cb41c621ec8521ee5229935a428ced36df59d6a044c73ed1be": {
       "request": {
         "attempt": 1,
@@ -6993,6 +7801,70 @@
       },
       "result": null
     },
+    "request-44d89a1449c4d1c2f673e941d754385300724fcb0ee70a836a0137a8e1617a2b": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "44d89a1449c4d1c2f673e941d754385300724fcb0ee70a836a0137a8e1617a2b",
+        "correlation_id": "target-6f82a75addb2b8eb40cf4dccbe1d969f4a00426756896a12cb1c1daa29ce74fb",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-44d89a1449c4d1c2f673e941d754385300724fcb0ee70a836a0137a8e1617a2b",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-0b2e9aee6aaa4bf67",
+          "architecture": "arm64",
+          "bottlerocket_version": "1.70.0",
+          "kubernetes_version": "1.36",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "karpenter",
+          "variant": "aws-k8s-1.36"
+        }
+      },
+      "result": null
+    },
+    "request-6e687d888b093017142b2eba59fe1dca44e8fea4f242b2529cf6c02261711cc6": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "6e687d888b093017142b2eba59fe1dca44e8fea4f242b2529cf6c02261711cc6",
+        "correlation_id": "target-cb20ab0fded09f9b66c2092e29b95ee1f780bd0cd8a345acfa872fc8cb6bda48",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-6e687d888b093017142b2eba59fe1dca44e8fea4f242b2529cf6c02261711cc6",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-0a7a4a17c195d58d3",
+          "architecture": "arm64",
+          "bottlerocket_version": "1.70.0",
+          "kubernetes_version": "1.37",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "karpenter",
+          "variant": "aws-k8s-1.37"
+        }
+      },
+      "result": null
+    },
     "request-71b1a9dd11c4235053bd7c32956cb717481db1dbec3ceb27dec164bac9291e27": {
       "request": {
         "attempt": 1,
@@ -7020,6 +7892,38 @@
           "orchestrator": "EKS",
           "region": "sa-east-1",
           "scenario": "karpenter",
+          "variant": "aws-k8s-1.34"
+        }
+      },
+      "result": null
+    },
+    "request-77b0cf290a1c965c07a3cb2e48ca66b7293d14e3f1b50389dd02c35ded0e1352": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "77b0cf290a1c965c07a3cb2e48ca66b7293d14e3f1b50389dd02c35ded0e1352",
+        "correlation_id": "target-0ebb1b6a49146817df4da2e90c087bc765c386bfe7e5337a566508f81f30b094",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-77b0cf290a1c965c07a3cb2e48ca66b7293d14e3f1b50389dd02c35ded0e1352",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-0544b3c4a2eb9e1b7",
+          "architecture": "x86_64",
+          "bottlerocket_version": "1.69.0",
+          "kubernetes_version": "1.34",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "managed",
           "variant": "aws-k8s-1.34"
         }
       },
@@ -7089,6 +7993,38 @@
       },
       "result": null
     },
+    "request-8ecbf1b60473e226c46608b26d48154c4c186297b1554e8b27a38d99a8ec4ef2": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "8ecbf1b60473e226c46608b26d48154c4c186297b1554e8b27a38d99a8ec4ef2",
+        "correlation_id": "target-267445876314f25d19390670d4e415bbd8d3a5e514d7b162fdbe9577e17c6bc4",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-8ecbf1b60473e226c46608b26d48154c4c186297b1554e8b27a38d99a8ec4ef2",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-030178febc066a36c",
+          "architecture": "x86_64",
+          "bottlerocket_version": "1.70.0",
+          "kubernetes_version": "1.36",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "karpenter",
+          "variant": "aws-k8s-1.36"
+        }
+      },
+      "result": null
+    },
     "request-92a4679bb672522cf752eee3dfe7b1ff9877944c68777b321963fe81d1a0fd61": {
       "request": {
         "attempt": 1,
@@ -7149,6 +8085,38 @@
           "region": "sa-east-1",
           "scenario": "ec2",
           "variant": "aws-ecs-2"
+        }
+      },
+      "result": null
+    },
+    "request-9f5445ca363030116a95d62c9c0cdc4f0faed51b5348c274e547e996ba6b5f23": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "9f5445ca363030116a95d62c9c0cdc4f0faed51b5348c274e547e996ba6b5f23",
+        "correlation_id": "target-08fce42dcc85f66e2f408fa59ab5c8e8076480aa0a3dd40b034f09f73427e147",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-9f5445ca363030116a95d62c9c0cdc4f0faed51b5348c274e547e996ba6b5f23",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-056145eda700eb08b",
+          "architecture": "arm64",
+          "bottlerocket_version": "1.69.0",
+          "kubernetes_version": "1.34",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "managed",
+          "variant": "aws-k8s-1.34"
         }
       },
       "result": null
@@ -7249,6 +8217,102 @@
       },
       "result": null
     },
+    "request-dc2eff5090683cca9ec4dd72933e0d46b7a2a9eba9098c91a81b7379a8de6de1": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "dc2eff5090683cca9ec4dd72933e0d46b7a2a9eba9098c91a81b7379a8de6de1",
+        "correlation_id": "target-6d731d5712437c17584028a2c9698b626f116fe7cc2dba1fbf50e9f436044fe9",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-dc2eff5090683cca9ec4dd72933e0d46b7a2a9eba9098c91a81b7379a8de6de1",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-06a00c88e2a4d4569",
+          "architecture": "x86_64",
+          "bottlerocket_version": "1.70.0",
+          "kubernetes_version": "1.37",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "karpenter",
+          "variant": "aws-k8s-1.37"
+        }
+      },
+      "result": null
+    },
+    "request-e98d6f7a1cb7fdefff908bcbd14d6f99e0ef3fdcbbcc0b9e21e578502d97c650": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "e98d6f7a1cb7fdefff908bcbd14d6f99e0ef3fdcbbcc0b9e21e578502d97c650",
+        "correlation_id": "target-5c9e200b33235abc00ab2dc7c48eba94cb7fa3b1a13e22e0007e36e57a000db0",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-e98d6f7a1cb7fdefff908bcbd14d6f99e0ef3fdcbbcc0b9e21e578502d97c650",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-0c9df73867f3782aa",
+          "architecture": "x86_64",
+          "bottlerocket_version": "1.69.0",
+          "kubernetes_version": "1.35",
+          "orchestrator": "EKS",
+          "region": "sa-east-1",
+          "scenario": "managed",
+          "variant": "aws-k8s-1.35"
+        }
+      },
+      "result": null
+    },
+    "request-ecfdf2e600203a091d4da64cd5311dc754e90219b7383f4e5486fe1fe74f3f10": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "ecfdf2e600203a091d4da64cd5311dc754e90219b7383f4e5486fe1fe74f3f10",
+        "correlation_id": "target-5e277b4df87760751c0fd2076ee61ff9b69b0c31fc584d19b39944e296b92828",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-ecfdf2e600203a091d4da64cd5311dc754e90219b7383f4e5486fe1fe74f3f10",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-023ac510995dd8458",
+          "architecture": "arm64",
+          "bottlerocket_version": "1.69.0",
+          "kubernetes_version": null,
+          "orchestrator": "ECS",
+          "region": "sa-east-1",
+          "scenario": "ec2",
+          "variant": "aws-ecs-2"
+        }
+      },
+      "result": null
+    },
     "request-efb7596d2130adfe6cf8d5fe39819ec1147c2f0fe86a7ab4877524ea79b53eb3": {
       "request": {
         "attempt": 1,
@@ -7277,6 +8341,38 @@
           "region": "sa-east-1",
           "scenario": "managed",
           "variant": "aws-k8s-1.37"
+        }
+      },
+      "result": null
+    },
+    "request-f420d07521785df3a861e92265f7f8c09b47c586ae0c4b25782580a90d164059": {
+      "request": {
+        "attempt": 1,
+        "content_digest": "f420d07521785df3a861e92265f7f8c09b47c586ae0c4b25782580a90d164059",
+        "correlation_id": "target-750be6c1d5003cc6d64df9a46432111007d8b568a1d0ee33bdd8b48bdab4dbc2",
+        "mode": "aws-read-only",
+        "module": null,
+        "origin": {
+          "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+          "mode": "aws-read-only",
+          "observed_at": "2026-11-30T02:20:38Z",
+          "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+          "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46340247811/attempts/1",
+          "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases"
+        },
+        "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+        "request_id": "request-f420d07521785df3a861e92265f7f8c09b47c586ae0c4b25782580a90d164059",
+        "schema_version": "1",
+        "suite_revision": "44b979eedbdad83de050ebea64a1a9b1cdea3b709be72317dba62a3f4927ef43",
+        "target": {
+          "ami_id": "ami-030cd6cbfbb45d673",
+          "architecture": "x86_64",
+          "bottlerocket_version": "1.69.0",
+          "kubernetes_version": null,
+          "orchestrator": "ECS",
+          "region": "sa-east-1",
+          "scenario": "ec2",
+          "variant": "aws-ecs-2"
         }
       },
       "result": null
