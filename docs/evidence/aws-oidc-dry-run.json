@@ -1,0 +1,66 @@
+{
+  "availability": {
+    "PENDING": 54
+  },
+  "aws_live": "CONFIRMED",
+  "aws_observations": {
+    "ami_observations": {
+      "EC2_VERIFICATION_NOT_EXECUTED": 30
+    },
+    "ec2_amis_available": 0,
+    "eks_standard_support": [
+      "1.34",
+      "1.35",
+      "1.36",
+      "1.37"
+    ],
+    "image_verification": "SSM_ONLY",
+    "region": "sa-east-1",
+    "ssm_amis_discovered": 30,
+    "ssm_exact_parameters_queried": 30
+  },
+  "certification": {
+    "NOT_REQUESTED": 54
+  },
+  "code_revision": "7a0eb3a463dcae31d2c62f096698342d4d8eee5c",
+  "discovered": 123,
+  "dry_run": true,
+  "eligibility": {
+    "CONFIRMED": 54
+  },
+  "mode": "aws-read-only",
+  "new_events": 0,
+  "new_releases": [],
+  "new_requests": 0,
+  "observed_at": "2026-11-30T02:00:42Z",
+  "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+  "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46338188611/attempts/1",
+  "runtime_integration": "DEFERRED_TO_CORPORATE_VALIDATION",
+  "semantic_change": true,
+  "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases",
+  "state_commit": "a493280ba0542ec979ef84004b4671061b9fc6b6",
+  "state_written": false,
+  "window": [
+    {
+      "published_at": "2026-11-18T20:43:10Z",
+      "release_id": 450533829,
+      "tag": "v1.70.0",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.70.0",
+      "version": "1.70.0"
+    },
+    {
+      "published_at": "2026-11-10T22:36:58Z",
+      "release_id": 441013310,
+      "tag": "v1.69.0",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.69.0",
+      "version": "1.69.0"
+    },
+    {
+      "published_at": "2026-10-31T19:09:51Z",
+      "release_id": 430130805,
+      "tag": "v1.68.1",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.68.1",
+      "version": "1.68.1"
+    }
+  ]
+}

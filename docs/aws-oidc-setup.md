@@ -1,83 +1,55 @@
 # GitHub OIDC para a POC 04
 
-A integração usa `TomasAlric/bottlerocket-version-watcher-poc`, região `sa-east-1` e a role IAM `bottlerocket-version-watcher-poc-role`. O [registro de homologação](aws-live-validation.md) informa o estado dos recursos e das verificações.
+A integração usa a conta pessoal terminada em 9769 autorizada pelo Owner, a região `sa-east-1` e a role IAM `bottlerocket-version-watcher-poc-role`. O provedor existente atende o emissor `https://token.actions.githubusercontent.com` e já tem a audience `sts.amazonaws.com` cadastrada. Sua configuração é compartilhada e fica fora da operação de instalação. [Validação](aws-live-validation.md)
 
-## Descoberta e configuração manual
+## Descoberta e configuração
 
-Execute os comandos com o profile pessoal confirmado. Consulte STS, o provedor e a role localmente. Os resultados de IAM podem conter identificadores da conta. Mantenha os arquivos de política usados pela CLI em diretório temporário fora do repositório.
+Confira a conta retornada por `aws sts get-caller-identity`. Consulte o provedor existente com AWS CLI e confirme o subject de um token emitido em um run da `main`. Inspecione somente as claims necessárias, como emissor, audience, subject e ref. O run da `main` emitiu o subject abaixo antes da criação da role. Ele registrou as claims selecionadas sem publicar o token. [Run 46337717108](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46337717108) · [Referência GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc)
 
-```sh
-aws --version
-aws configure list-profiles
-aws sts get-caller-identity
-aws iam list-open-id-connect-providers
-
-provider_arn=$(aws iam list-open-id-connect-providers \
-  --query 'OpenIDConnectProviderList[?ends_with(Arn, `oidc-provider/token.actions.githubusercontent.com`)].Arn | [0]' \
-  --output text)
-aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$provider_arn"
-
-role_name=bottlerocket-version-watcher-poc-role
-aws iam get-role --role-name "$role_name"
+```text
+repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main
 ```
 
-Reutilize o provedor quando o host for `token.actions.githubusercontent.com` e a lista de audiences contiver `sts.amazonaws.com`. Se ele estiver ausente, a operação autorizada é `aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com`. A AWS usa sua biblioteca de CAs confiáveis para o TLS e a CLI permite omitir a lista de thumbprints. Se o provedor existir com uma configuração incompatível, a configuração da POC deve aguardar revisão. [IAM OIDC e validação TLS](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc_verify-thumbprint.html)
-
-O GitHub informa o formato de subject em `gh api repos/TomasAlric/bottlerocket-version-watcher-poc/actions/oidc/customization/sub`. Use o subject exato da `main` aprovado pelo Owner e confirmado pelo emissor. A condição usa o nome da branch completo e o job dispensa GitHub Environment. O formato imutável acrescenta IDs do proprietário e do repositório ao segmento `repo`. [Referência GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc)
-
-A trust policy tem um único principal federado. Substitua os dois valores entre `< >` localmente ao preparar `trust.json`.
+A trust policy efetiva tem um único principal federado. O exemplo exibe o identificador da conta com o prefixo omitido.
 
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": {"Federated": "<ARN_DO_PROVIDER>"},
-      "Action": "sts:AssumeRoleWithWebIdentity",
-      "Condition": {
-        "StringEquals": {
-          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "<SUBJECT_EXATO_DA_MAIN>"
-        }
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {
+      "Federated": "arn:aws:iam::<conta-pessoal-terminada-em-9769>:oidc-provider/token.actions.githubusercontent.com"
+    },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main"
       }
     }
-  ]
+  }]
 }
 ```
 
-Use os comandos de criação apenas se a role dedicada ainda estiver ausente. Quando existir, confira tags, trust, permissions boundary, lista de policies anexadas e inline policy antes de decidir se a configuração já converge.
+A instalação com AWS CLI criou a role e a inline policy `BottlerocketWatcherReadOnly`. A segunda execução de `apply` conferiu a configuração efetiva e registrou zero escritas. [Permissões](aws-permissions.md)
+
+A configuração versionada fica em [iam/setup-role.sh](../iam/setup-role.sh) e [iam/permissions.json](../iam/permissions.json). Use a conta completa e o subject confirmado pelo run da `main` ao aplicar ou verificar a configuração.
 
 ```sh
-aws iam create-role --role-name "$role_name" \
-  --assume-role-policy-document file://trust.json \
-  --tags Key=Project,Value=bottlerocket-version-watcher-poc Key=POC,Value=04
-aws iam put-role-policy --role-name "$role_name" \
-  --policy-name BottlerocketWatcherReadOnly --policy-document file://permissions.json
-aws iam list-role-policies --role-name "$role_name"
-aws iam list-attached-role-policies --role-name "$role_name"
-aws iam get-role-policy --role-name "$role_name" --policy-name BottlerocketWatcherReadOnly
-
-aws iam get-role --role-name "$role_name" --query Role.Arn --output text |
-  gh secret set AWS_ROLE_ARN --repo TomasAlric/bottlerocket-version-watcher-poc
+bash iam/setup-role.sh apply "$aws_account_id" "$verified_main_subject"
+bash iam/setup-role.sh verify "$aws_account_id" "$verified_main_subject"
+bash iam/setup-role.sh simulate "$aws_account_id" "$verified_main_subject"
 ```
 
-O [workflow](../.github/workflows/watcher.yml) fixa o commit oficial de `aws-actions/configure-aws-credentials` e solicita uma sessão STS de 900 segundos. IAM permite configurar o teto da role a partir de 3.600 segundos. A identidade retornada pelo STS é comparada com a conta, a role e o nome da sessão esperados. O ARN fica em `AWS_ROLE_ARN` como secret do repositório. A sessão temporária pertence ao job com `contents: read` e `id-token: write`. A persistência tem `contents: write` e recebe o artefato por ID dentro da mesma execução. [Duração de AssumeRoleWithWebIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html)
+O [workflow](../.github/workflows/watcher.yml) usa o commit fixado de `aws-actions/configure-aws-credentials` com sessão STS de 900 segundos. A configuração IAM de duração máxima da role aceita a partir de 3.600 segundos. Assim, os 900 segundos valem para o pedido do workflow. Uma sessão solicitada em outro workflow confiável da `main` fica sujeita ao teto IAM. A identidade retornada por STS é verificada contra conta, role e nome esperado da sessão. [Duração de AssumeRoleWithWebIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html) · [Teto da role IAM](https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateRole.html)
 
-Com o ARN configurado, teste o dispatch na `main`. Depois de homologar, habilite o modo AWS no cron.
+O secret de repositório `AWS_ROLE_ARN` fornece o identificador da role. As credenciais temporárias pertencem ao job com `contents: read` e `id-token: write`. A persistência tem `contents: write` e recebe o artefato por ID dentro da mesma execução. O workflow e o STS verificam a origem da autenticação. A verificação temporária chamou `AssumeRoleWithWebIdentity` com um token emitido para `test/oidc-denial`. O STS devolveu `AccessDenied`. [Run 46337831536](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46337831536)
+
+## Execução representativa
 
 ```sh
-gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true
-gh workflow run watcher.yml --ref main -f mode=aws-read-only
-gh variable set WATCHER_AWS_ACTIVE --body true
+gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true -f ssm_only=true
+gh workflow run watcher.yml --ref main -f mode=automatic -f dry_run=true
 ```
 
-## Remoção da role dedicada
-
-Desative os agendamentos AWS com `gh variable set WATCHER_AWS_ACTIVE --body false` no repositório da POC. Aguarde os runs AWS em curso e remova a configuração do GitHub e a role dedicada com os comandos abaixo. Confira a propriedade da role antes da exclusão. Preserve o provedor OIDC compartilhado.
-
-```sh
-gh secret delete AWS_ROLE_ARN
-aws iam delete-role-policy --role-name "$role_name" --policy-name BottlerocketWatcherReadOnly
-aws iam delete-role --role-name "$role_name"
-```
+O dry-run restrito deixa EC2 como não executado e permite comprovar OIDC, STS, EKS e SSM. Depois de concluir a homologação da matriz, `WATCHER_AWS_ACTIVE=true` seleciona o modo AWS no cron `17 */6 * * *` UTC. Um dispatch com `mode=automatic` exercita o mesmo seletor, identificando o run como `workflow_dispatch`. Um evento `schedule` aparece separadamente na evidência. O [relatório de validação](aws-live-validation.md) registra separadamente os eventos observados. [Eventos de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)

@@ -1,6 +1,6 @@
 # Homologação POC 04 · Bottlerocket Version Watcher
 
-**PASS no escopo pessoal.** Descoberta pública e persistência executadas no GitHub. EKS, SSM, certificação de runtime e entrega externa seguiram os modos descritos abaixo.
+**Linha de base H61–H78 com PASS no escopo pessoal.** Descoberta pública e persistência executadas no GitHub. A integração AWS está **PARTIAL**. OIDC, EKS e SSM foram comprovados no GitHub. A validação EC2 hospedada, a persistência AWS e a ativação do cron AWS aguardam a decisão de escopo de metadados. [Matriz H79–H90](aws-live-validation.md)
 
 ## Evidências hospedadas
 
@@ -42,4 +42,4 @@ O [relatório AWS](aws-live-validation.md) adiciona H79–H90 e registra a nova 
 
 ## Recursos e limitações
 
-A soma observada dos sete jobs da tabela é **80 segundos de runner**, excluindo os jobs pulados e o tempo na fila. Esse tempo não representa uma medição de cobrança. Foi usado GitHub Actions, GitHub Releases API, Contents API, Git e tokens efêmeros de job. O cron está configurado e a homologação usou dispatch. Nenhum recurso AWS foi provisionado, nenhum workflow corporativo executado e nenhuma mensagem enviada. Esta linha de base antecede o ensaio de [AWS ao vivo](aws-live-validation.md). Runtime corporativo, Power Automate/Teams e POC 03 ficam **DEFERRED_TO_CORPORATE_VALIDATION**. Os repositórios das POCs anteriores ficaram fora das escritas.
+A soma observada dos sete jobs da tabela é **80 segundos de runner**, excluindo jobs pulados e espera em fila. A medição corresponde ao tempo de execução. A linha de base usou GitHub Actions, GitHub Releases API, Contents API, Git e tokens efêmeros de job. A fase seguinte adicionou a role e a política IAM dedicadas ao acesso de leitura. Runtime corporativo, Power Automate/Teams e POC 03 ficam **DEFERRED_TO_CORPORATE_VALIDATION**. Os repositórios das POCs anteriores ficaram fora das escritas. [AWS ao vivo](aws-live-validation.md)
