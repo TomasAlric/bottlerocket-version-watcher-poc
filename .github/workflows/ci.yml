@@ -19,5 +19,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt && python -m pip check
+      - name: Verify the runner has no AWS or OIDC credentials
+        run: |
+          python - <<'PYTHON'
+          import os
+          for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                       "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_URL"):
+              if os.environ.get(name):
+                  raise SystemExit(f"Unexpected credential context variable: {name}")
+          print("No AWS credentials or GitHub OIDC token access in CI.")
+          PYTHON
       - run: PYTHONPATH=src python -m unittest discover -s tests -v
       - run: PYTHONPATH=src python -m watcher --mode fixture --dry-run --output "$RUNNER_TEMP/fixture-preview"

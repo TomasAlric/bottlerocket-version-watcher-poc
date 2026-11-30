@@ -1,0 +1,510 @@
+{
+  "authentication": "authorized local AWS CLI credential chain",
+  "observed_at": "2026-11-30T01:23:24Z",
+  "github_releases": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases",
+  "stable_releases": 123,
+  "window": [
+    {
+      "published_at": "2026-11-18T20:43:10Z",
+      "release_id": 450533829,
+      "tag": "v1.70.0",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.70.0",
+      "version": "1.70.0"
+    },
+    {
+      "published_at": "2026-11-10T22:36:58Z",
+      "release_id": 441013310,
+      "tag": "v1.69.0",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.69.0",
+      "version": "1.69.0"
+    },
+    {
+      "published_at": "2026-10-31T19:09:51Z",
+      "release_id": 430130805,
+      "tag": "v1.68.1",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.68.1",
+      "version": "1.68.1"
+    }
+  ],
+  "aws_observations": {
+    "ami_observations": {
+      "SSM_AND_EC2_CONFIRMED": 30
+    },
+    "ec2_amis_available": 30,
+    "eks_standard_support": [
+      "1.34",
+      "1.35",
+      "1.36",
+      "1.37"
+    ],
+    "region": "sa-east-1",
+    "ssm_amis_discovered": 30,
+    "ssm_exact_parameters_queried": 30
+  },
+  "matrix": {
+    "eligibility": {
+      "CONFIRMED": 54
+    },
+    "availability": {
+      "CONFIRMED": 54
+    },
+    "certification": {
+      "DEFERRED_BY_LIMIT": 42,
+      "SIMULATED_PASS": 12
+    },
+    "new_requests": 12,
+    "prepared_events": 12
+  },
+  "images": [
+    {
+      "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-ecs-2",
+      "architecture": "arm64",
+      "image_id": "ami-06cdd2e8c1836b6c3",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-10-31T03:44:49.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-ecs-2",
+      "architecture": "arm64",
+      "image_id": "ami-023ac510995dd8458",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-07T21:28:24.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-ecs-2/arm64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-ecs-2",
+      "architecture": "arm64",
+      "image_id": "ami-058c81526e5b2bf5f",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-17T00:18:53.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-ecs-2",
+      "architecture": "x86_64",
+      "image_id": "ami-0647aac3b5b429bab",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-10-31T03:44:46.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-ecs-2",
+      "architecture": "x86_64",
+      "image_id": "ami-030cd6cbfbb45d673",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-07T21:26:29.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-ecs-2/x86_64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-ecs-2",
+      "architecture": "x86_64",
+      "image_id": "ami-0f20bc778aa034b68",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-17T00:18:57.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/arm64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.34",
+      "architecture": "arm64",
+      "image_id": "ami-050b046ebaefe4e79",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-10-31T03:45:23.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/arm64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.34",
+      "architecture": "arm64",
+      "image_id": "ami-056145eda700eb08b",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-07T21:27:57.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/arm64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.34",
+      "architecture": "arm64",
+      "image_id": "ami-08ab85d51ad76706f",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-17T00:18:53.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/x86_64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.34",
+      "architecture": "x86_64",
+      "image_id": "ami-021d987d0cbb449d6",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-10-31T03:44:39.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/x86_64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.34",
+      "architecture": "x86_64",
+      "image_id": "ami-0544b3c4a2eb9e1b7",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-07T21:28:09.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.34/x86_64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.34",
+      "architecture": "x86_64",
+      "image_id": "ami-0b9b71d38f945a96e",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-17T00:18:57.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.35",
+      "architecture": "arm64",
+      "image_id": "ami-0ebf9c40e28900315",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-10-31T03:44:41.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.35",
+      "architecture": "arm64",
+      "image_id": "ami-0d0a7ba32cdb2f350",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-07T21:28:28.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/arm64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.35",
+      "architecture": "arm64",
+      "image_id": "ami-04d73bf3b0d1231f0",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-17T00:19:00.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.35",
+      "architecture": "x86_64",
+      "image_id": "ami-0eb13f87ce1364604",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-10-31T03:44:51.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.35",
+      "architecture": "x86_64",
+      "image_id": "ami-0c9df73867f3782aa",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-07T21:27:59.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.35/x86_64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.35",
+      "architecture": "x86_64",
+      "image_id": "ami-0b63333a31d4e37c7",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-17T00:18:56.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/arm64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.36",
+      "architecture": "arm64",
+      "image_id": "ami-0b96d7553261eeaf3",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-10-31T03:45:23.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/arm64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.36",
+      "architecture": "arm64",
+      "image_id": "ami-060afc3d27181af40",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-07T21:27:58.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/arm64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.36",
+      "architecture": "arm64",
+      "image_id": "ami-0b2e9aee6aaa4bf67",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-17T00:19:08.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/x86_64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.36",
+      "architecture": "x86_64",
+      "image_id": "ami-060883327b5530c84",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-10-31T03:43:16.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/x86_64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.36",
+      "architecture": "x86_64",
+      "image_id": "ami-07dcf483ba2abf1be",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-07T21:28:03.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.36/x86_64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.36",
+      "architecture": "x86_64",
+      "image_id": "ami-030178febc066a36c",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-17T00:18:57.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/arm64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.37",
+      "architecture": "arm64",
+      "image_id": "ami-06982fa682d1cd358",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-10-31T03:43:01.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/arm64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.37",
+      "architecture": "arm64",
+      "image_id": "ami-02fa1205d9c8ebde9",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-07T21:26:50.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/arm64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.37",
+      "architecture": "arm64",
+      "image_id": "ami-0a7a4a17c195d58d3",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "arm64",
+        "deprecation_time": "2028-11-17T00:19:03.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/x86_64/1.68.1/image_id",
+      "bottlerocket_version": "1.68.1",
+      "variant": "aws-k8s-1.37",
+      "architecture": "x86_64",
+      "image_id": "ami-05ef9b640a4590cf8",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-10-31T03:44:42.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/x86_64/1.69.0/image_id",
+      "bottlerocket_version": "1.69.0",
+      "variant": "aws-k8s-1.37",
+      "architecture": "x86_64",
+      "image_id": "ami-0f98342aa49f60c40",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-07T21:27:59.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    },
+    {
+      "parameter": "/aws/service/bottlerocket/aws-k8s-1.37/x86_64/1.70.0/image_id",
+      "bottlerocket_version": "1.70.0",
+      "variant": "aws-k8s-1.37",
+      "architecture": "x86_64",
+      "image_id": "ami-06a00c88e2a4d4569",
+      "parameter_version": 1,
+      "ec2": {
+        "architecture": "x86_64",
+        "deprecation_time": "2028-11-17T00:19:35.000Z",
+        "public": true,
+        "publisher": "amazon",
+        "state": "available"
+      }
+    }
+  ]
+}

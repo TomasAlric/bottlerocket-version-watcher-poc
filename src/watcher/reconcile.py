@@ -8,9 +8,11 @@ from .contracts import (
 from .matrix import plan_matrix
 
 SCHEMA_VERSION = 1
+LIVE_MODES = {"public-live", "aws-read-only"}
 
 
 def empty_state(mode):
+    mode = "public-live" if mode in LIVE_MODES else mode
     return {
         "schema_version": SCHEMA_VERSION, "mode": mode, "window": [],
         "releases": {}, "combinations": {}, "requests": {}, "events": {},
@@ -18,16 +20,18 @@ def empty_state(mode):
 
 
 def validate_state(state, mode):
-    expected = empty_state(mode)
+    storage_mode = "public-live" if mode in LIVE_MODES else mode
+    record_modes = LIVE_MODES if storage_mode == "public-live" else {mode}
+    expected = empty_state(storage_mode)
     if not isinstance(state, dict) or state.keys() != expected.keys():
         raise ValueError("Unrecognized catalog structure")
-    if state["schema_version"] != SCHEMA_VERSION or state["mode"] != mode:
+    if state["schema_version"] != SCHEMA_VERSION or state["mode"] != storage_mode:
         raise ValueError("Incompatible catalog schema or evidence mode")
     for key in ("releases", "combinations", "requests", "events"):
         if not isinstance(state[key], dict):
             raise ValueError(f"Invalid catalog collection: {key}")
     for version, record in state["releases"].items():
-        if record["release"]["version"] != version or record["first_seen"]["mode"] != mode:
+        if record["release"]["version"] != version or record["first_seen"]["mode"] not in record_modes:
             raise ValueError("Release provenance differs from catalog")
     if not isinstance(state["window"], list) or not all(
         version in state["releases"] for version in state["window"]
@@ -35,19 +39,20 @@ def validate_state(state, mode):
         raise ValueError("Catalog window references an unknown release")
     for key, combination in state["combinations"].items():
         current = combination["current"]
-        if key != combination_id(current["target"]) or combination["observed"]["mode"] != mode:
+        if key != combination_id(current["target"]) or combination["observed"]["mode"] not in record_modes:
             raise ValueError("Combination provenance differs from catalog")
     for key, entry in state["requests"].items():
         request = entry["request"]
         validate_request(request)
-        if key != request["request_id"] or request["mode"] != mode:
+        if key != request["request_id"] or request["mode"] not in record_modes:
             raise ValueError("Request identity differs from catalog")
         if entry["result"] is not None:
             validate_result(request, entry["result"])
     for key, event in state["events"].items():
         validate_notification(event)
         associated = state["requests"].get(event["request_id"])
-        if (key != event["event_id"] or event["mode"] != mode or associated is None
+        if (key != event["event_id"] or event["mode"] not in record_modes or associated is None
+                or associated["request"]["mode"] != event["mode"]
                 or (associated["result"] or {}).get("outcome") != event["outcome"]
                 or associated["request"]["target"] != event["target"]
                 or event["release"]["version"] != event["target"]["bottlerocket_version"]):
@@ -60,7 +65,7 @@ def combination_id(target):
 
 def semantic(value):
     if isinstance(value, dict):
-        return {k: semantic(v) for k, v in value.items() if k != "observed_at"}
+        return {k: semantic(v) for k, v in value.items() if k not in {"observed_at", "valid_until"}}
     if isinstance(value, list):
         return [semantic(v) for v in value]
     return value
@@ -89,8 +94,8 @@ def reconcile(state, releases, policy, origin, suite_revision, *, evidence=None,
     validate_state(state, mode)
     if not releases:
         raise ValueError("An empty upstream collection cannot replace the catalog")
-    if simulate and mode != "fixture":
-        raise ValueError("Simulation is only available in fixture mode")
+    if simulate and mode not in {"fixture", "aws-read-only"}:
+        raise ValueError("Simulation requires fixture or AWS-backed targets")
     result = copy.deepcopy(state)
     window = [release["version"] for release in releases[:policy["window_size"]]]
     result["window"] = window
@@ -170,10 +175,16 @@ def reconcile(state, releases, policy, origin, suite_revision, *, evidence=None,
         raise ValueError("Retry target is no longer eligible for this policy, suite or image")
 
     if simulate:
-        pending = sum(row["eligibility"]["status"] != "EXCLUDED" for row in matrix) - min(2, len(new_requests))
-        for request, outcome in zip(new_requests, ("SIMULATED_PASS", "SIMULATED_FAIL")):
+        outcomes = ("SIMULATED_PASS", "SIMULATED_FAIL") if mode == "fixture" else ["SIMULATED_PASS"] * len(new_requests)
+        executions = list(zip(new_requests, outcomes))
+        pending = sum(
+            row["eligibility"]["status"] != "EXCLUDED"
+            and (result["requests"].get(row["request_id"], {}).get("result") is None)
+            for row in matrix
+        ) - len(executions)
+        for request, outcome in executions:
             simulated = make_simulated_result(
-                request, outcome, evidence=origin, summary=f"Deterministic fixture: {outcome}",
+                request, outcome, evidence=origin, summary=f"Deterministic {mode} simulation: {outcome}",
             )
             apply_result(result, simulated, pending_targets=pending, partial_coverage=pending > 0)
 
