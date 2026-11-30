@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/schemas/notification-v1.json",
+  "title": "Prepared Bottlerocket notification v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_type", "event_id", "request_id", "correlation_id", "content_digest", "attempt", "target", "release", "mode", "simulated", "delivery", "outcome", "summary", "evidence", "pending_targets", "partial_coverage"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "event_type": { "const": "TEST_RESULT_RECORDED" },
+    "event_id": { "type": "string", "pattern": "^event-[0-9a-f]{64}$" },
+    "request_id": { "$ref": "common-v1.json#/$defs/request_id" },
+    "correlation_id": { "$ref": "common-v1.json#/$defs/correlation_id" },
+    "content_digest": { "$ref": "common-v1.json#/$defs/digest" },
+    "attempt": { "$ref": "common-v1.json#/$defs/attempt" },
+    "target": { "$ref": "common-v1.json#/$defs/target" },
+    "release": { "$ref": "common-v1.json#/$defs/release" },
+    "mode": { "const": "fixture" },
+    "simulated": { "const": true },
+    "delivery": { "const": "PREPARED" },
+    "outcome": { "$ref": "common-v1.json#/$defs/outcome" },
+    "summary": { "$ref": "common-v1.json#/$defs/summary" },
+    "evidence": { "$ref": "common-v1.json#/$defs/provenance" },
+    "pending_targets": { "type": "integer", "minimum": 0 },
+    "partial_coverage": { "type": "boolean" }
+  },
+  "if": { "properties": { "pending_targets": { "minimum": 1 } } },
+  "then": { "properties": { "partial_coverage": { "const": true } } }
+}
