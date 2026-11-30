@@ -166,7 +166,7 @@ def write_summary(report):
             file.write(f"## Bottlerocket watcher\n\n```json\n{data}\n```\n")
 
 
-def discovery(policy, origin):
+def discovery(policy, origin, *, verify_ec2=True):
     token = os.environ.get("GH_TOKEN")
     releases = discover_releases(token)
     window = releases[:policy["window_size"]]
@@ -174,7 +174,7 @@ def discovery(policy, origin):
     if origin["mode"] == "aws-read-only":
         if any(row["status"] != "CONFIRMED" for row in evidence["release_variants"].values()):
             raise DiscoveryError("AWS_VARIANTS_INCOMPLETE", "Official release variant evidence is incomplete")
-        evidence = collect_observations(releases, policy, evidence, origin["observed_at"])
+        evidence = collect_observations(releases, policy, evidence, origin["observed_at"], verify_ec2=verify_ec2)
     return releases, evidence
 
 
@@ -183,6 +183,7 @@ def aws_summary(evidence):
     versions = evidence["eks_support"][REGION]["versions"]
     return {
         "region": REGION,
+        "image_verification": evidence["image_verification"],
         "eks_standard_support": sorted(version for version, row in versions.items()
                                        if row["status"] == "STANDARD_SUPPORT"),
         "ssm_exact_parameters_queried": len(amis),
@@ -221,6 +222,7 @@ def main():
     aws_input = parser.add_mutually_exclusive_group()
     aws_input.add_argument("--collect-aws", action="store_true", help=argparse.SUPPRESS)
     aws_input.add_argument("--aws-evidence", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--ssm-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
@@ -239,6 +241,8 @@ def main():
         parser.error("Publication is restricted to the trusted hosted main job")
     if (args.collect_aws or args.aws_evidence) and (args.mode != "aws-read-only" or not trusted):
         parser.error("AWS evidence transfer requires the trusted hosted main workflow")
+    if args.ssm_only and not args.collect_aws:
+        parser.error("SSM-only reads require the hosted collection job")
     if args.collect_aws and (args.use_remote_state or args.retry_request_id):
         parser.error("AWS collection runs independently of the catalog")
     if hosted and args.mode == "aws-read-only" and not (args.collect_aws or args.aws_evidence):
@@ -260,12 +264,14 @@ def main():
             as_of = fixture["as_of"]
         elif args.aws_evidence:
             origin, releases, evidence = load_collection(args.aws_evidence, origin)
+            if args.publish and evidence.get("image_verification") != "SSM_AND_EC2":
+                raise ValueError("Publication requires EC2-verified AWS evidence")
             as_of = origin["observed_at"]
         elif args.mode == "aws-read-only":
             if args.collect_aws:
                 session = f'watcher-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}'
                 verify_role(AwsCli(REGION), os.environ.get("EXPECTED_AWS_ROLE_ARN", ""), session)
-            releases, evidence = discovery(policy, origin)
+            releases, evidence = discovery(policy, origin, verify_ec2=not args.ssm_only)
             as_of = origin["observed_at"]
             if args.collect_aws:
                 args.output.mkdir(parents=True)
@@ -281,7 +287,7 @@ def main():
                 as_of = origin["observed_at"]
             return reconcile(
                 catalog, releases, policy, origin, suite, evidence=evidence, as_of=as_of,
-                retry_request_id=retry_request_id, simulate=args.mode in {"fixture", "aws-read-only"},
+                retry_request_id=retry_request_id, simulate=args.mode == "fixture",
             )
 
         if args.use_remote_state:

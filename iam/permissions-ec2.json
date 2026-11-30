@@ -1,0 +1,11 @@
+{
+  "Sid": "ReadRegionalImageMetadata",
+  "Effect": "Allow",
+  "Action": "ec2:DescribeImages",
+  "Resource": "*",
+  "Condition": {
+    "StringEquals": {
+      "aws:RequestedRegion": "sa-east-1"
+    }
+  }
+}
