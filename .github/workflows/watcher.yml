@@ -121,6 +121,7 @@ jobs:
         if: env.WATCHER_MODE == 'aws-read-only'
         with:
           artifact-ids: ${{ needs.aws.outputs.evidence_artifact }}
+          merge-multiple: true
           path: ${{ runner.temp }}/aws-evidence/
       - name: Reconcile without Git writes
         env:
@@ -161,6 +162,7 @@ jobs:
         if: env.WATCHER_MODE == 'aws-read-only'
         with:
           artifact-ids: ${{ needs.aws.outputs.evidence_artifact }}
+          merge-multiple: true
           path: ${{ runner.temp }}/aws-evidence/
       - name: Reconcile the trusted state branch
         env:
