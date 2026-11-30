@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 
 from watcher.__main__ import STATE_REF, git, read_state, update_remote
+from watcher.contracts import digest
 from watcher.matrix import load_policy
-from watcher.reconcile import empty_state, fingerprint, reconcile
+from watcher.reconcile import empty_state, reconcile
 from watcher.sources import normalize_releases
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +21,7 @@ class ReconciliationTests(unittest.TestCase):
         self.policy = load_policy(ROOT / "config/watcher.json")
         self.origin = {
             "source": "fixture", "mode": "fixture", "observed_at": self.fixture["as_of"],
-            "code_revision": "d" * 40, "policy_revision": fingerprint(self.policy), "run_url": None,
+            "code_revision": "d" * 40, "policy_revision": digest(self.policy), "run_url": None,
         }
 
     def update(self, state=None, **options):

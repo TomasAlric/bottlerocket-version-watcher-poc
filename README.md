@@ -30,9 +30,10 @@ gh workflow run watcher.yml --ref main -f mode=public-live -f dry_run=true
 gh workflow run watcher.yml --ref main -f mode=fixture
 ```
 
-O agendamento é `17 */6 * * *` UTC. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
+O agendamento é `17 */6 * * *` UTC. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa no catálogo operacional. No modo fixture, informe o ID gerado pela fixture com a mesma revisão da política e da suíte para reproduzir a tentativa isoladamente. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
 
 Abra o resumo do run e baixe o artefato `watcher-evidence`. O `run-summary.json` mostra fonte, hora UTC, revisão, janela, contagens e SHA persistido. Na simulação, cada `requests/<id>/` inclui `test-request.json` e, quando executado, `test-result.json`. Os exemplos em `notifications/` são JSONs `PREPARED`. Consulte o catálogo operacional na branch [watcher-state](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/tree/watcher-state).
 
 - [Arquitetura e fontes](docs/architecture.md)
 - [Contratos e integração corporativa](docs/corporate-integration.md)
+- [Homologação H61–H78](docs/validation-report-poc-04.md)

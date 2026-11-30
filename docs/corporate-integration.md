@@ -8,6 +8,14 @@
 
 Os contratos usam JSON Schema Draft 2020-12 e validações relacionais. O digest identifica o conteúdo e a tentativa. O ID de correlação agrupa tentativas do mesmo conteúdo. O replay com o mesmo resultado mantém um único evento. Uma nova AMI ou revisão muda a correlação. A fixture gera exemplos completos de `SIMULATED_PASS`, `SIMULATED_FAIL` e solicitações sem resultado no artefato. O status da versão inteira continua em aberto quando só parte da matriz foi exercitada.
 
+Para verificar um par baixado do artefato, execute:
+
+```sh
+PYTHONPATH=src python -m watcher.contracts caminho/test-request.json caminho/test-result.json
+```
+
+O comando retorna erro para JSON inválido, schema incompatível ou resultado associado a outro alvo ou tentativa.
+
 ## Adaptação a EKS e ECS
 
 1. O adaptador autorizado fornece observações por região de EKS DescribeClusterVersions com `versionStatus=STANDARD_SUPPORT` e SSM GetParameter pelo caminho exato. As datas delimitam a validade da observação. A publicação da AMI deixa o alvo apto a teste.

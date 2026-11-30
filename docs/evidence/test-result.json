@@ -1,0 +1,31 @@
+{
+  "attempt": 1,
+  "content_digest": "fb2566ac5ed1c6d35cdca715df7d20533014e9f5b460f93370ebdbd0945d06a7",
+  "correlation_id": "target-f1a87c0f12fe46de405746a28d469a92bf3f83899ece7225cff5bb31ad3cd12e",
+  "evidence": {
+    "code_revision": "7bb5eebe10b9c6d4753f7c8572eba2171c481915",
+    "mode": "fixture",
+    "observed_at": "2026-11-30T01:20:27Z",
+    "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+    "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46334277308",
+    "source": "tests/fixtures/fixture.json"
+  },
+  "mode": "fixture",
+  "module": null,
+  "outcome": "SIMULATED_PASS",
+  "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+  "request_id": "request-fb2566ac5ed1c6d35cdca715df7d20533014e9f5b460f93370ebdbd0945d06a7",
+  "schema_version": "1",
+  "suite_revision": "0439e21d80656c984adca9f0c3824d6ad1f2c03b689c18391fda509641156f9a",
+  "summary": "Deterministic fixture: SIMULATED_PASS",
+  "target": {
+    "ami_id": "ami-00000000000000001",
+    "architecture": "x86_64",
+    "bottlerocket_version": "99.10.10",
+    "kubernetes_version": null,
+    "orchestrator": "ECS",
+    "region": "sa-east-1",
+    "scenario": "ec2",
+    "variant": "aws-ecs-2"
+  }
+}
