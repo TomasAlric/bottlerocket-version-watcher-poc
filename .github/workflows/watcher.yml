@@ -17,7 +17,7 @@ on:
         default: ''
 permissions: {}
 concurrency:
-  group: bottlerocket-watcher-state
+  group: ${{ github.ref == 'refs/heads/main' && 'bottlerocket-watcher-state' || github.run_id }}
   cancel-in-progress: false
 env:
   WATCHER_MODE: ${{ inputs.mode || (vars.WATCHER_AWS_ACTIVE == 'true' && 'aws-read-only' || 'public-live') }}

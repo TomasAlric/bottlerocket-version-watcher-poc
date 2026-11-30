@@ -21,6 +21,17 @@ aws ec2 describe-images --region sa-east-1 --image-ids ami-058c81526e5b2bf5f \
   --owners amazon --include-deprecated --include-disabled
 ```
 
+## Verificações no GitHub
+
+| Verificação | Resultado |
+|---|---|
+| CI de pull request | 39 testes passaram. A verificação do runner confirmou ausência de credenciais AWS e de acesso ao token OIDC. [CI do PR](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46335028261) |
+| Preview público na main | Preview concluído. Jobs AWS e de persistência ficaram pulados. [Run](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46335083506) |
+| Fixture na main | Preview determinístico concluído. Jobs AWS e de persistência ficaram pulados. [Run](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46335083237) |
+| Dispatch AWS na feature | Os três jobs ficaram pulados. [Run](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46335134746) |
+
+O catálogo manteve a mesma ref durante essas verificações. O cron segue em `public-live` enquanto a homologação OIDC estiver pendente.
+
 ## Experimentos H79–H90
 
 | ID | Estado | Evidência |
@@ -29,7 +40,7 @@ aws ec2 describe-images --region sa-east-1 --image-ids ami-058c81526e5b2bf5f \
 | H80 | Provedor compatível identificado. | IAM retornou o host GitHub e a audience `sts.amazonaws.com`. |
 | H81 | Pendente. | A consulta inicial não encontrou a role dedicada. O simulador autorizou `CreateRole`, `TagRole` e `PutRolePolicy` para a sessão local. |
 | H82 | Pendente. | A configuração do GitHub informa um subject imutável. A API manteve esse formato após a solicitação do formato legado. |
-| H83 | Pendente. | A condição de branch no workflow e a rejeição real pelo STS são verificações distintas. |
+| H83 | PASS no filtro do workflow. Rejeição por STS pendente. | O dispatch na feature pulou o job AWS. [Run](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46335134746) |
 | H84 | PASS local. OIDC pendente. | 30 parâmetros públicos exatos retornaram AMIs. |
 | H85 | PASS local. OIDC pendente. | Quatro minors EKS em `STANDARD_SUPPORT`. |
 | H86 | PASS local. OIDC pendente. | 30 AMIs com imagem pública, arquitetura esperada, publisher Amazon e estado disponível. |
