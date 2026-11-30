@@ -1,0 +1,51 @@
+{
+  "availability": {
+    "NOT_EXECUTED": 18
+  },
+  "aws_live": "NOT_EXECUTED",
+  "certification": {
+    "NOT_REQUESTED": 18
+  },
+  "code_revision": "2649dc61ceef2602913fd31ab639f6f5e2df5260",
+  "discovered": 123,
+  "dry_run": true,
+  "eligibility": {
+    "CONFIRMED": 6,
+    "UNKNOWN": 12
+  },
+  "mode": "public-live",
+  "new_events": 0,
+  "new_releases": [],
+  "new_requests": 0,
+  "observed_at": "2026-11-30T01:59:28Z",
+  "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+  "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46338027429/attempts/1",
+  "runtime_integration": "DEFERRED_TO_CORPORATE_VALIDATION",
+  "semantic_change": false,
+  "source": "https://api.github.com/repos/bottlerocket-os/bottlerocket/releases",
+  "state_commit": "a493280ba0542ec979ef84004b4671061b9fc6b6",
+  "state_written": false,
+  "window": [
+    {
+      "published_at": "2026-11-18T20:43:10Z",
+      "release_id": 450533829,
+      "tag": "v1.70.0",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.70.0",
+      "version": "1.70.0"
+    },
+    {
+      "published_at": "2026-11-10T22:36:58Z",
+      "release_id": 441013310,
+      "tag": "v1.69.0",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.69.0",
+      "version": "1.69.0"
+    },
+    {
+      "published_at": "2026-10-31T19:09:51Z",
+      "release_id": 430130805,
+      "tag": "v1.68.1",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.68.1",
+      "version": "1.68.1"
+    }
+  ]
+}
