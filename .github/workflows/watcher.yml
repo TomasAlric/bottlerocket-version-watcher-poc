@@ -7,7 +7,7 @@ on:
       mode:
         type: choice
         options: [aws-read-only, public-live, fixture]
-        default: aws-read-only
+        default: public-live
       dry_run:
         type: boolean
         default: false

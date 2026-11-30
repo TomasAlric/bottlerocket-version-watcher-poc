@@ -180,9 +180,11 @@ def discovery(policy, origin):
 
 def aws_summary(evidence):
     amis = evidence["amis"][REGION]
+    versions = evidence["eks_support"][REGION]["versions"]
     return {
         "region": REGION,
-        "eks_standard_support": sorted(evidence["eks_support"][REGION]["versions"]),
+        "eks_standard_support": sorted(version for version, row in versions.items()
+                                       if row["status"] == "STANDARD_SUPPORT"),
         "ssm_exact_parameters_queried": len(amis),
         "ssm_amis_discovered": sum(bool(row.get("discovered_ami_id")) for row in amis.values()),
         "ec2_amis_available": sum(row["status"] == "CONFIRMED" for row in amis.values()),
@@ -272,14 +274,11 @@ def main():
                 return 0
 
         def update(catalog, retry_request_id=args.retry_request_id):
-            nonlocal origin
+            nonlocal origin, releases, evidence, as_of
             if args.mode == "public-live":
                 origin = provenance(policy, args)
-                public_releases, public_evidence = discovery(policy, origin)
-                return reconcile(
-                    catalog, public_releases, policy, origin, suite, evidence=public_evidence,
-                    as_of=origin["observed_at"], retry_request_id=retry_request_id,
-                )
+                releases, evidence = discovery(policy, origin)
+                as_of = origin["observed_at"]
             return reconcile(
                 catalog, releases, policy, origin, suite, evidence=evidence, as_of=as_of,
                 retry_request_id=retry_request_id, simulate=args.mode in {"fixture", "aws-read-only"},

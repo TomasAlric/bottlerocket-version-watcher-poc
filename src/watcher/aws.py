@@ -36,6 +36,8 @@ class AwsCli:
             )
         except FileNotFoundError as error:
             raise AwsCliError("NoCredentialsError") from error
+        except subprocess.TimeoutExpired as error:
+            raise TimeoutError("AWS CLI request timed out") from error
         if result.returncode:
             match = re.search(r"\(([A-Za-z0-9.]+)\) when calling", result.stderr)
             if match:
@@ -69,7 +71,7 @@ def verify_role(client, expected_arn, session):
         if match and identity["Arn"] == f"arn:aws:sts::{match[1]}:assumed-role/{ROLE_NAME}/{session}":
             if identity["Account"] == match[1]:
                 return
-    except (AwsCliError, KeyError, TypeError, ValueError, TimeoutError, subprocess.TimeoutExpired) as error:
+    except (AwsCliError, KeyError, TypeError, ValueError, TimeoutError) as error:
         raise DiscoveryError("STS_IDENTITY_UNVERIFIED", "STS could not verify the expected role session") from error
     raise DiscoveryError("STS_IDENTITY_MISMATCH", "STS did not return the expected dedicated role session")
 
@@ -87,7 +89,7 @@ def _image_observation(client, target, observed_at):
     )
     try:
         images = client.describe_image(ami_id)
-    except (AwsCliError, subprocess.TimeoutExpired) as error:
+    except (AwsCliError, TimeoutError) as error:
         if str(error) == "InvalidAMIID.NotFound":
             return {**observation, "status": "PENDING", "reason": "EC2_IMAGE_NOT_FOUND"}
         status, reason = _aws_failure(error)

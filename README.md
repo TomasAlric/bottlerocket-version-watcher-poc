@@ -6,11 +6,11 @@ POC pública que descobre releases estáveis oficiais, mantém uma janela global
 |---|---|
 | `public-live` | GitHub Releases e variantes do código upstream na revisão publicada. Sem acesso AWS, consultas EKS e SSM ficam `NOT_EXECUTED`. |
 | `fixture` | Dados sintéticos e resultado simulado. O workflow usa um job de leitura, com artefato separado do catálogo real. |
-| `aws-read-only` | Adaptador de leitura preparado para injeção de clientes autorizados. A CLI pessoal oferece os dois modos acima. |
+| `aws-read-only` | GitHub Releases, suporte EKS, parâmetros públicos exatos e metadados EC2. Usa AWS CLI localmente e OIDC no GitHub. Os resultados de runtime são simulados. |
 
 ## Executar localmente
 
-Pré-requisitos: Python 3.12 e Git. A árvore do projeto deve ter pelo menos um commit para registrar a revisão de código.
+Pré-requisitos: Python 3.12 e Git. O modo AWS também usa AWS CLI v2 e uma sessão autorizada a consultar as fontes públicas. A árvore do projeto deve ter pelo menos um commit para registrar a revisão de código.
 
 ```sh
 python3.12 -m venv .venv
@@ -18,6 +18,7 @@ python3.12 -m venv .venv
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 PYTHONPATH=src .venv/bin/python -m watcher --mode fixture --dry-run --output .watcher/fixture
 PYTHONPATH=src .venv/bin/python -m watcher --mode public-live --dry-run --output .watcher/live
+PYTHONPATH=src .venv/bin/python -m watcher --mode aws-read-only --dry-run --output .watcher/aws
 ```
 
 Use um diretório de saída novo a cada execução. A configuração fica em [watcher.json](config/watcher.json). A região inicial é `sa-east-1`, com `x86_64` e `arm64`. EKS usa Managed Node Groups e Karpenter como cenários consumidores. ECS usa EC2 e a família `aws-ecs-2`. NVIDIA e FIPS exigem opt-in. Para informar um módulo, use `"module": {"repository": "owner/repo", "revision": "<SHA de commit completo já resolvido>"}` e confira a revisão no repositório de origem. Apenas referências imutáveis são aceitas na política.
@@ -25,15 +26,18 @@ Use um diretório de saída novo a cada execução. A configuração fica em [wa
 ## Executar no GitHub
 
 ```sh
+gh workflow run watcher.yml --ref main -f mode=aws-read-only
 gh workflow run watcher.yml --ref main -f mode=public-live
 gh workflow run watcher.yml --ref main -f mode=public-live -f dry_run=true
 gh workflow run watcher.yml --ref main -f mode=fixture
 ```
 
-O agendamento é `17 */6 * * *` UTC. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa no catálogo operacional. No modo fixture, informe o ID gerado pela fixture com a mesma revisão da política e da suíte para reproduzir a tentativa isoladamente. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
+O agendamento é `17 */6 * * *` UTC. `WATCHER_AWS_ACTIVE=true` seleciona `aws-read-only` no cron após homologação. Antes da ativação, o cron usa `public-live`. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa no catálogo operacional. No modo fixture, informe o ID gerado pela fixture com a mesma revisão da política e da suíte para reproduzir a tentativa isoladamente. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
 
 Abra o resumo do run e baixe o artefato `watcher-evidence`. O `run-summary.json` mostra fonte, hora UTC, revisão, janela, contagens e SHA persistido. Na simulação, cada `requests/<id>/` inclui `test-request.json` e, quando executado, `test-result.json`. Os exemplos em `notifications/` são JSONs `PREPARED`. Consulte o catálogo operacional na branch [watcher-state](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/tree/watcher-state).
 
 - [Arquitetura e fontes](docs/architecture.md)
 - [Contratos e integração corporativa](docs/corporate-integration.md)
 - [Homologação H61–H78](docs/validation-report-poc-04.md)
+
+- [Configuração AWS OIDC](docs/aws-oidc-setup.md) · [Permissões](docs/aws-permissions.md) · [Validação ao vivo](docs/aws-live-validation.md)
