@@ -1,5 +1,6 @@
 """Local and GitHub Actions entry point."""
 import argparse
+import base64
 import json
 import os
 import re
@@ -10,9 +11,9 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .contracts import ContractError
+from .contracts import ContractError, digest
 from .matrix import load_policy
-from .reconcile import empty_state, fingerprint, reconcile, validate_state
+from .reconcile import empty_state, reconcile, validate_state
 from .sources import (
     DiscoveryError, RELEASES_API, discover_releases, discover_variants, normalize_releases,
 )
@@ -43,7 +44,6 @@ def git(*args, directory=ROOT, author=None, token=None, check=True):
             "GIT_COMMITTER_EMAIL": "41898282+github-actions[bot]@users.noreply.github.com",
         })
     if token:
-        import base64
         basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
         environment.update({
             "GIT_CONFIG_COUNT": "1",
@@ -106,10 +106,13 @@ def provenance(policy, args):
     code = git("rev-parse", "HEAD").stdout.decode().strip()
     run_id = os.environ.get("GITHUB_RUN_ID")
     run_url = f"https://github.com/{REPOSITORY}/actions/runs/{run_id}" if run_id and run_id.isdigit() else None
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    if run_url and attempt.isdigit():
+        run_url += f"/attempts/{attempt}"
     return {
         "source": RELEASES_API if args.mode == "public-live" else "tests/fixtures/fixture.json",
         "mode": args.mode, "observed_at": utc_now(), "code_revision": code,
-        "policy_revision": fingerprint(policy), "run_url": run_url,
+        "policy_revision": digest(policy), "run_url": run_url,
     }
 
 
@@ -186,26 +189,26 @@ def main():
 
     policy = load_policy(ROOT / "config/watcher.json")
     origin = provenance(policy, args)
-    suite = fingerprint({
+    suite = digest({
         str(path.relative_to(ROOT)): path.read_text(encoding="utf-8")
         for path in sorted([*ROOT.glob("schemas/*.json"), ROOT / "src/watcher/contracts.py"])
     })
     try:
-        if args.mode == "fixture":
-            fixture = json.loads((ROOT / "tests/fixtures/fixture.json").read_text())
-            releases = normalize_releases(fixture["releases"])
-            evidence = fixture["evidence"]
-            as_of = fixture["as_of"]
-        else:
-            token = os.environ.get("GH_TOKEN")
-            releases = discover_releases(token)
-            evidence = {"release_variants": discover_variants(releases[:policy["window_size"]], token)}
-            as_of = None
-
-        def update(catalog):
+        def update(catalog, retry):
+            nonlocal origin
+            if args.mode == "fixture":
+                fixture = json.loads((ROOT / "tests/fixtures/fixture.json").read_text())
+                releases = normalize_releases(fixture["releases"])
+                evidence, as_of = fixture["evidence"], fixture["as_of"]
+            else:
+                token = os.environ.get("GH_TOKEN")
+                releases = discover_releases(token)
+                evidence = {"release_variants": discover_variants(releases[:policy["window_size"]], token)}
+                as_of = None
+            origin = provenance(policy, args)
             return reconcile(
                 catalog, releases, policy, origin, suite, evidence=evidence, as_of=as_of,
-                retry_request_id=args.retry_request_id, simulate=args.mode == "fixture",
+                retry_request_id=retry, simulate=args.mode == "fixture",
             )
 
         if args.use_remote_state:
@@ -213,11 +216,14 @@ def main():
                 git("init", "--quiet", directory=path)
                 git("remote", "add", "origin", REMOTE, directory=path)
                 previous, current, head, committed = update_remote(
-                    Path(path), update, write=args.publish, token=os.environ.get("GH_TOKEN"),
+                    Path(path), lambda catalog: update(catalog, args.retry_request_id),
+                    write=args.publish, token=os.environ.get("GH_TOKEN"),
                 )
         else:
             previous = empty_state(args.mode)
-            current, head, committed = update(previous), None, False
+            if args.mode == "fixture" and args.retry_request_id:
+                previous = update(previous, None)
+            current, head, committed = update(previous, args.retry_request_id), None, False
 
         report = summarize(previous, current, origin, head=head, committed=committed, dry_run=args.dry_run)
         export(args.output, current, report)

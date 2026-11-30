@@ -238,7 +238,7 @@ def plan_matrix(releases, policy, evidence=None, *, as_of=None):
                     eligibility = {"status": status, "reason": reason}
                     if variant is not None and isinstance(scoped_variants, dict):
                         eligibility["variant_evidence"] = {
-                            field: scoped_variants[field] for field in ("tag", "source", "observed_at")
+                            field: scoped_variants[field] for field in ("tag", "tag_source", "commit", "source", "observed_at")
                             if field in scoped_variants
                         }
                     if orchestrator == "EKS" and isinstance(region_support, dict):

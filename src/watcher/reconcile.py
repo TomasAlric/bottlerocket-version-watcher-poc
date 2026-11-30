@@ -1,20 +1,13 @@
 """Compute a complete state update before making any writes."""
 import copy
-import hashlib
-import json
 
 from .contracts import (
-    make_notification, make_request, make_simulated_result, validate_notification,
+    digest, make_notification, make_request, make_simulated_result, validate_notification,
     validate_request, validate_result,
 )
 from .matrix import plan_matrix
 
 SCHEMA_VERSION = 1
-
-
-def fingerprint(value):
-    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(encoded.encode()).hexdigest()
 
 
 def empty_state(mode):
@@ -62,7 +55,7 @@ def validate_state(state, mode):
 
 
 def combination_id(target):
-    return fingerprint({key: value for key, value in target.items() if key != "ami_id"})
+    return digest({key: value for key, value in target.items() if key != "ami_id"})
 
 
 def semantic(value):

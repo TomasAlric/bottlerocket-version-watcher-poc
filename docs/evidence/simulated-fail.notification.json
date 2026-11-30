@@ -1,0 +1,41 @@
+{
+  "attempt": 1,
+  "content_digest": "5a9bdc32e5704201a019f0851d29c88c0984dd1927a4361a5cbecef45b8cfb28",
+  "correlation_id": "target-d6a0505850535550e19fcde98f1498bea286890666207a72298f681609e99e0e",
+  "delivery": "PREPARED",
+  "event_id": "event-4de75efb578815b074de14f0afb1fc256d8ebd83650cccc6c4348c953ce994c7",
+  "event_type": "TEST_RESULT_RECORDED",
+  "evidence": {
+    "code_revision": "7bb5eebe10b9c6d4753f7c8572eba2171c481915",
+    "mode": "fixture",
+    "observed_at": "2026-11-30T01:20:27Z",
+    "policy_revision": "7a9b631aa5018e81f1441686c6977a4239f5bb74a75cc171457e35d3fbe24695",
+    "run_url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46334277308",
+    "source": "tests/fixtures/fixture.json"
+  },
+  "mode": "fixture",
+  "outcome": "SIMULATED_FAIL",
+  "partial_coverage": true,
+  "pending_targets": 12,
+  "release": {
+    "published_at": "2026-11-03T10:00:00Z",
+    "release_id": 99003,
+    "tag": "v99.10.10",
+    "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v99.10.10",
+    "version": "99.10.10"
+  },
+  "request_id": "request-5a9bdc32e5704201a019f0851d29c88c0984dd1927a4361a5cbecef45b8cfb28",
+  "schema_version": "1",
+  "simulated": true,
+  "summary": "Deterministic fixture: SIMULATED_FAIL",
+  "target": {
+    "ami_id": "ami-00000000000000002",
+    "architecture": "arm64",
+    "bottlerocket_version": "99.10.10",
+    "kubernetes_version": null,
+    "orchestrator": "ECS",
+    "region": "sa-east-1",
+    "scenario": "ec2",
+    "variant": "aws-ecs-2"
+  }
+}

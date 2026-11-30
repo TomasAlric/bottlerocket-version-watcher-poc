@@ -3,6 +3,7 @@ import json
 import unittest
 from datetime import UTC, datetime
 from email.message import Message
+from http.client import IncompleteRead
 from unittest.mock import Mock, call
 from urllib.error import HTTPError
 
@@ -129,6 +130,16 @@ class GithubTests(unittest.TestCase):
         sleep = Mock()
         self.assertEqual(discover_releases(opener=opener, sleep=sleep)[0]["version"], "1.10.0")
         sleep.assert_called_once_with(1)
+
+    def test_h70_truncated_page_can_be_retried(self):
+        broken = Mock()
+        broken.__enter__ = Mock(return_value=broken)
+        broken.__exit__ = Mock(return_value=False)
+        broken.read.side_effect = IncompleteRead(b"[", 1)
+        opener = Mock(side_effect=[broken, page([release("v1.10.0", 1)])])
+        pause = Mock()
+        self.assertEqual(discover_releases(opener=opener, sleep=pause)[0]["version"], "1.10.0")
+        pause.assert_called_once_with(1)
 
     def test_h70_invalid_empty_credentials_and_denial_are_distinct(self):
         cases = [

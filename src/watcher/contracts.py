@@ -1,5 +1,6 @@
 """Versioned contracts for a requested test, simulated evidence, and a prepared event."""
 
+import argparse
 import hashlib
 import json
 import re
@@ -191,3 +192,20 @@ def validate_notification(payload):
         raise ContractError("notification request digest does not match its ID")
     if payload["event_id"] != _event_id(payload["request_id"]):
         raise ContractError("notification event ID differs from its request")
+
+def main():
+    parser = argparse.ArgumentParser(description="Validate a v1 test result against its request")
+    parser.add_argument("request", type=Path)
+    parser.add_argument("result", type=Path)
+    args = parser.parse_args()
+    try:
+        request = json.loads(args.request.read_text(encoding="utf-8"))
+        result = json.loads(args.result.read_text(encoding="utf-8"))
+        validate_result(request, result)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
+    print(f'{result["request_id"]}: {result["outcome"]}')
+
+
+if __name__ == "__main__":
+    main()

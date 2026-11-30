@@ -6,11 +6,14 @@ import re
 import ssl
 import time
 from datetime import UTC, datetime, timedelta
-from urllib.error import HTTPError, URLError
+from http.client import IncompleteRead
+from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from semver import Version
+
+from .matrix import ssm_parameter
 
 _API_ROOT = "https://api.github.com/repos/bottlerocket-os/bottlerocket"
 RELEASES_API = _API_ROOT + "/releases"
@@ -89,10 +92,10 @@ def normalize_releases(rows):
 def _next_page(link):
     if not link:
         return None
-    links = re.findall(r'<([^>]+)>\s*;\s*rel="([^"]+)"', link)
-    if not links:
+    links = [re.fullmatch(r'\s*<([^>]+)>\s*;\s*rel="([^"]+)"\s*', part) for part in link.split(",")]
+    if any(match is None for match in links):
         raise DiscoveryError("INVALID_PAGINATION", "GitHub returned an unreadable pagination header")
-    next_urls = [url for url, relations in links if "next" in relations.split()]
+    next_urls = [match[1] for match in links if "next" in match[2].split()]
     if not next_urls:
         return None
     if len(next_urls) != 1:
@@ -112,7 +115,12 @@ def _http_failure(error, attempt, clock):
     headers = error.headers or {}
     retry_after = headers.get("Retry-After")
     exhausted = headers.get("X-RateLimit-Remaining") == "0"
-    secondary = error.code == 403 and b"rate limit" in error.read(4096).lower()
+    secondary = False
+    if error.code == 403 and not retry_after and not exhausted:
+        try:
+            secondary = b"rate limit" in error.read(4096).lower()
+        except (OSError, IncompleteRead):
+            pass
     if error.code == 429 or (error.code == 403 and (retry_after or exhausted or secondary)):
         delays = []
         try:
@@ -149,7 +157,7 @@ def _get_page(url, headers, *, opener, sleep, clock):
                 kind, delay = _http_failure(error, attempt, clock)
             finally:
                 error.close()
-        except (TimeoutError, URLError, OSError) as error:
+        except (OSError, IncompleteRead) as error:
             cause = getattr(error, "reason", error)
             if isinstance(cause, ssl.SSLCertVerificationError):
                 kind, delay = "TLS_TRUST", None
@@ -326,8 +334,6 @@ def eks_support(client, *, region, observed_at, freshness_hours=6):
 
 def ami_availability(client, *, variant, architecture, version, region, observed_at):
     """Resolve one exact version through a caller-supplied, regional SSM client."""
-    from .matrix import ssm_parameter
-
     parameter = ssm_parameter(variant, architecture, version)
     evidence = {
         "source": "AWS SSM GetParameter", "observed_at": _utc(observed_at), "region": region, "parameter": parameter,
