@@ -11,9 +11,10 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .aws import AwsCli, REGION, collect_observations, verify_role
 from .contracts import ContractError, digest
 from .matrix import load_policy
-from .reconcile import empty_state, reconcile, validate_state
+from .reconcile import LIVE_MODES, empty_state, reconcile, validate_state
 from .sources import (
     DiscoveryError, RELEASES_API, discover_releases, discover_variants, normalize_releases,
 )
@@ -24,6 +25,7 @@ REMOTE = f"https://github.com/{REPOSITORY}.git"
 STATE_REF = "refs/heads/watcher-state"
 STATE_FILE = "catalog.json"
 MAX_STATE_BYTES = 12 * 1024 * 1024
+AWS_EVIDENCE = "aws-evidence.json"
 
 
 def utc_now():
@@ -110,7 +112,7 @@ def provenance(policy, args):
     if run_url and attempt.isdigit():
         run_url += f"/attempts/{attempt}"
     return {
-        "source": RELEASES_API if args.mode == "public-live" else "tests/fixtures/fixture.json",
+        "source": RELEASES_API if args.mode in LIVE_MODES else "tests/fixtures/fixture.json",
         "mode": args.mode, "observed_at": utc_now(), "code_revision": code,
         "policy_revision": digest(policy), "run_url": run_url,
     }
@@ -132,7 +134,7 @@ def summarize(before, after, origin, *, head, committed, dry_run):
         "eligibility": Counter(row["eligibility"]["status"] for row in rows),
         "availability": Counter(row["availability"]["status"] for row in rows),
         "certification": Counter(row["certification"] for row in rows),
-        "aws_live": "NOT_EXECUTED",
+        "aws_live": "CONFIRMED" if origin["mode"] == "aws-read-only" else "NOT_EXECUTED",
         "runtime_integration": "DEFERRED_TO_CORPORATE_VALIDATION",
     }
 
@@ -164,13 +166,59 @@ def write_summary(report):
             file.write(f"## Bottlerocket watcher\n\n```json\n{data}\n```\n")
 
 
+def discovery(policy, origin):
+    token = os.environ.get("GH_TOKEN")
+    releases = discover_releases(token)
+    window = releases[:policy["window_size"]]
+    evidence = {"release_variants": discover_variants(window, token)}
+    if origin["mode"] == "aws-read-only":
+        if any(row["status"] != "CONFIRMED" for row in evidence["release_variants"].values()):
+            raise DiscoveryError("AWS_VARIANTS_INCOMPLETE", "Official release variant evidence is incomplete")
+        evidence = collect_observations(releases, policy, evidence, origin["observed_at"])
+    return releases, evidence
+
+
+def aws_summary(evidence):
+    amis = evidence["amis"][REGION]
+    return {
+        "region": REGION,
+        "eks_standard_support": sorted(evidence["eks_support"][REGION]["versions"]),
+        "ssm_exact_parameters_queried": len(amis),
+        "ssm_amis_discovered": sum(bool(row.get("discovered_ami_id")) for row in amis.values()),
+        "ec2_amis_available": sum(row["status"] == "CONFIRMED" for row in amis.values()),
+        "ami_observations": Counter(row["reason"] for row in amis.values()),
+    }
+
+
+def load_collection(path, origin):
+    if path.stat().st_size > MAX_STATE_BYTES:
+        raise ValueError("AWS evidence exceeds the supported size")
+    bundle = json.loads(path.read_text(encoding="utf-8"))
+    collected = bundle["origin"]
+    for key in ("mode", "code_revision", "policy_revision"):
+        if origin[key] != collected[key]:
+            raise ValueError("AWS evidence must match this run, code and policy")
+    if (
+        not origin["run_url"] or not collected["run_url"]
+        or origin["run_url"].split("/attempts/")[0] != collected["run_url"].split("/attempts/")[0]
+    ):
+        raise ValueError("AWS evidence must come from this workflow run")
+    age = datetime.fromisoformat(origin["observed_at"]) - datetime.fromisoformat(collected["observed_at"])
+    if not 0 <= age.total_seconds() < 3600:
+        raise ValueError("AWS evidence is outside the run freshness window")
+    return collected, bundle["releases"], bundle["evidence"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("public-live", "fixture"), default="public-live")
+    parser.add_argument("--mode", choices=("public-live", "fixture", "aws-read-only"), default="public-live")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--use-remote-state", action="store_true")
     parser.add_argument("--publish", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--retry-request-id")
+    aws_input = parser.add_mutually_exclusive_group()
+    aws_input.add_argument("--collect-aws", action="store_true", help=argparse.SUPPRESS)
+    aws_input.add_argument("--aws-evidence", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
@@ -178,12 +226,21 @@ def main():
         parser.error("Output directory must be new")
     if args.retry_request_id and not re.fullmatch(r"request-[0-9a-f]{64}", args.retry_request_id):
         parser.error("Retry must identify a request by its full ID")
-    if args.publish and (not args.use_remote_state or args.dry_run or args.mode != "public-live"
-                        or os.environ.get("GITHUB_REF") != "refs/heads/main"
-                        or os.environ.get("GITHUB_REPOSITORY") != REPOSITORY
-                        or os.environ.get("GITHUB_ACTIONS") != "true"
-                        or not os.environ.get("GH_TOKEN")):
+    hosted = os.environ.get("GITHUB_ACTIONS") == "true"
+    trusted = (
+        hosted and os.environ.get("GITHUB_REF") == "refs/heads/main"
+        and os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
+        and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
+    )
+    if args.publish and (not args.use_remote_state or args.dry_run or args.mode not in LIVE_MODES
+                        or not trusted or not os.environ.get("GH_TOKEN")):
         parser.error("Publication is restricted to the trusted hosted main job")
+    if (args.collect_aws or args.aws_evidence) and (args.mode != "aws-read-only" or not trusted):
+        parser.error("AWS evidence transfer requires the trusted hosted main workflow")
+    if args.collect_aws and (args.use_remote_state or args.retry_request_id):
+        parser.error("AWS collection runs independently of the catalog")
+    if hosted and args.mode == "aws-read-only" and not (args.collect_aws or args.aws_evidence):
+        parser.error("Hosted AWS reconciliation requires evidence from the AWS job")
     if args.mode == "fixture" and args.use_remote_state:
         parser.error("Fixture cannot access the live state")
 
@@ -194,21 +251,38 @@ def main():
         for path in sorted([*ROOT.glob("schemas/*.json"), ROOT / "src/watcher/contracts.py"])
     })
     try:
-        def update(catalog, retry):
+        if args.mode == "fixture":
+            fixture = json.loads((ROOT / "tests/fixtures/fixture.json").read_text())
+            releases = normalize_releases(fixture["releases"])
+            evidence = fixture["evidence"]
+            as_of = fixture["as_of"]
+        elif args.aws_evidence:
+            origin, releases, evidence = load_collection(args.aws_evidence, origin)
+            as_of = origin["observed_at"]
+        elif args.mode == "aws-read-only":
+            if args.collect_aws:
+                session = f'watcher-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}'
+                verify_role(AwsCli(REGION), os.environ.get("EXPECTED_AWS_ROLE_ARN", ""), session)
+            releases, evidence = discovery(policy, origin)
+            as_of = origin["observed_at"]
+            if args.collect_aws:
+                args.output.mkdir(parents=True)
+                write_json(args.output / AWS_EVIDENCE, {"origin": origin, "releases": releases, "evidence": evidence})
+                write_summary({**origin, "sts_dedicated_role_verified": True, **aws_summary(evidence)})
+                return 0
+
+        def update(catalog, retry_request_id=args.retry_request_id):
             nonlocal origin
-            if args.mode == "fixture":
-                fixture = json.loads((ROOT / "tests/fixtures/fixture.json").read_text())
-                releases = normalize_releases(fixture["releases"])
-                evidence, as_of = fixture["evidence"], fixture["as_of"]
-            else:
-                token = os.environ.get("GH_TOKEN")
-                releases = discover_releases(token)
-                evidence = {"release_variants": discover_variants(releases[:policy["window_size"]], token)}
-                as_of = None
-            origin = provenance(policy, args)
+            if args.mode == "public-live":
+                origin = provenance(policy, args)
+                public_releases, public_evidence = discovery(policy, origin)
+                return reconcile(
+                    catalog, public_releases, policy, origin, suite, evidence=public_evidence,
+                    as_of=origin["observed_at"], retry_request_id=retry_request_id,
+                )
             return reconcile(
                 catalog, releases, policy, origin, suite, evidence=evidence, as_of=as_of,
-                retry_request_id=retry, simulate=args.mode == "fixture",
+                retry_request_id=retry_request_id, simulate=args.mode in {"fixture", "aws-read-only"},
             )
 
         if args.use_remote_state:
@@ -216,16 +290,17 @@ def main():
                 git("init", "--quiet", directory=path)
                 git("remote", "add", "origin", REMOTE, directory=path)
                 previous, current, head, committed = update_remote(
-                    Path(path), lambda catalog: update(catalog, args.retry_request_id),
-                    write=args.publish, token=os.environ.get("GH_TOKEN"),
+                    Path(path), update, write=args.publish, token=os.environ.get("GH_TOKEN"),
                 )
         else:
             previous = empty_state(args.mode)
             if args.mode == "fixture" and args.retry_request_id:
                 previous = update(previous, None)
-            current, head, committed = update(previous, args.retry_request_id), None, False
+            current, head, committed = update(previous), None, False
 
         report = summarize(previous, current, origin, head=head, committed=committed, dry_run=args.dry_run)
+        if args.mode == "aws-read-only":
+            report["aws_observations"] = aws_summary(evidence)
         export(args.output, current, report)
         write_summary(report)
     except (DiscoveryError, ContractError, ValueError, TypeError, KeyError, OSError, subprocess.CalledProcessError) as error:

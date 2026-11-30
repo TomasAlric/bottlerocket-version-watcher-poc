@@ -168,7 +168,7 @@ def _availability(target, status, ami_observations):
     elif ami_id is not None:
         raise ValueError("An unconfirmed observation cannot supply an AMI ID")
     return {
-        **{key: observation[key] for key in ("source", "observed_at", "parameter_version") if key in observation},
+        **{key: observation[key] for key in ("source", "observed_at", "parameter_version", "discovered_ami_id", "ec2") if key in observation},
         "status": observed_status,
         "reason": observation.get("reason") or _REASONS_UNOBSERVED[observed_status],
         "parameter": parameter,
