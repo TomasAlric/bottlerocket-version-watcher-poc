@@ -1,6 +1,6 @@
 # Homologação POC 04 · Bottlerocket Version Watcher
 
-**Linha de base H61–H78 com PASS no escopo pessoal.** Descoberta pública e persistência executadas no GitHub. A integração AWS está **PARTIAL**. OIDC, EKS e SSM foram comprovados no GitHub. A validação EC2 hospedada, a persistência AWS e a ativação do cron AWS aguardam a decisão de escopo de metadados. [Matriz H79–H90](aws-live-validation.md)
+**POC 04 concluída com PASS no escopo pessoal.** O GitHub comprovou a descoberta pública e a persistência de H61–H78. Na etapa AWS, verificou 30 AMIs públicas via OIDC e persistiu 54 solicitações únicas em `PENDING`, em cinco lotes. `WATCHER_AWS_ACTIVE=true` está ativo e o modo automático foi homologado em uma execução representativa via dispatch. [Matriz H79–H90](aws-live-validation.md) · [Evidências operacionais](evidence/aws-operational-runs.json)
 
 ## Evidências hospedadas
 
@@ -37,7 +37,7 @@ O [relatório AWS](aws-live-validation.md) adiciona H79–H90 e registra a nova 
 | H74 | Recusar resultados incompatíveis. | Alterações de alvo, AMI, revisão, tentativa ou schema foram recusadas. CLI também recusou JSON malformado com código de erro. | PASS · CI determinístico + CLI local [test_contracts.py](../tests/test_contracts.py) |
 | H75 | Preparar e deduplicar notificações. | Dois payloads PREPARED de resultados distintos. Replay sem mudança manteve o mesmo estado. | PASS · fixture hospedada + CI [sucesso](evidence/simulated-pass.notification.json) · [falha](evidence/simulated-fail.notification.json) |
 | H76 | Serializar e recuperar conflito. | Dois jobs hospedados em sequência. Teste com Git bare injetou avanço concorrente e interrupção antes do push, preservou ambos os updates via retry e conferiu o histórico. | PASS · hospedado + Git local [runs](evidence/hosted-runs.json) · [teste](../tests/test_reconcile.py) |
-| H77 | Isolar PR, dry-run e fixture. | Job de PR sem escrita, jobs de preview com leitura e ref produtiva idêntica entre as execuções. Catálogo real contém zero eventos e solicitações. | PASS · hospedado [runs](evidence/hosted-runs.json) |
+| H77 | Isolar PR, dry-run e fixture. | Job de PR sem escrita, jobs de preview com leitura e ref produtiva idêntica entre as execuções. O catálogo da linha de base pública registrou zero eventos e solicitações. | PASS · hospedado [runs](evidence/hosted-runs.json) |
 | H78 | Documentar interfaces e adiamentos. | Schemas v1, exemplos, responsabilidades da esteira existente e mapeamento para Flow registrados. | PASS · [guia corporativo](corporate-integration.md) · [arquitetura](architecture.md) |
 
 ## Recursos e limitações

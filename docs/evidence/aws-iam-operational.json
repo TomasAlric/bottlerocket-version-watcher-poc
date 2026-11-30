@@ -1,0 +1,103 @@
+{
+  "observed_at": "2026-11-30T02:16:53+00:00",
+  "code_revision": "f23c1cc7b6a513feec02d0754151c6345ff7eafc",
+  "source": "AWS CLI IAM GetRole, GetRolePolicy, GetOpenIDConnectProvider and setup-role.sh",
+  "aws_account_suffix": "9769",
+  "role": "bottlerocket-version-watcher-poc-role",
+  "policy_name": "BottlerocketWatcherReadOnly",
+  "provider": {
+    "url": "token.actions.githubusercontent.com",
+    "audiences": [
+      "sts.amazonaws.com"
+    ]
+  },
+  "trust_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::<conta-9769>:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:sub": "repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main"
+          }
+        }
+      }
+    ]
+  },
+  "effective_inline_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ReadPublicBottlerocketImageId",
+        "Effect": "Allow",
+        "Action": "ssm:GetParameter",
+        "Resource": "arn:aws:ssm:sa-east-1::parameter/aws/service/bottlerocket/*/image_id",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "sa-east-1"
+          }
+        }
+      },
+      {
+        "Sid": "ReadEksCommunityVersions",
+        "Effect": "Allow",
+        "Action": "eks:DescribeClusterVersions",
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "sa-east-1"
+          }
+        }
+      },
+      {
+        "Sid": "ReadRegionalImageMetadata",
+        "Effect": "Allow",
+        "Action": "ec2:DescribeImages",
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "sa-east-1"
+          }
+        }
+      }
+    ]
+  },
+  "verification": {
+    "same_role_and_trust": true,
+    "same_oidc_provider": true,
+    "previous_statements_preserved": true
+  },
+  "authorized_update": {
+    "operation": "apply",
+    "role": "bottlerocket-version-watcher-poc-role",
+    "policy": "BottlerocketWatcherReadOnly",
+    "aws_account_suffix": "9769",
+    "provider": "token.actions.githubusercontent.com",
+    "audience": "sts.amazonaws.com",
+    "subject": "repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main",
+    "region": "sa-east-1",
+    "max_session_duration_seconds": 3600,
+    "requested_session_duration_seconds": 900,
+    "regional_image_metadata": true,
+    "aws_writes": 1
+  },
+  "idempotent_apply": {
+    "operation": "apply",
+    "role": "bottlerocket-version-watcher-poc-role",
+    "policy": "BottlerocketWatcherReadOnly",
+    "aws_account_suffix": "9769",
+    "provider": "token.actions.githubusercontent.com",
+    "audience": "sts.amazonaws.com",
+    "subject": "repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main",
+    "region": "sa-east-1",
+    "max_session_duration_seconds": 3600,
+    "requested_session_duration_seconds": 900,
+    "regional_image_metadata": true,
+    "aws_writes": 0
+  }
+}

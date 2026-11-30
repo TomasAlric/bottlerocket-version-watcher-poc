@@ -31,14 +31,14 @@ A trust policy efetiva tem um único principal federado. O exemplo exibe o ident
 }
 ```
 
-A instalação com AWS CLI criou a role e a inline policy `BottlerocketWatcherReadOnly`. A segunda execução de `apply` conferiu a configuração efetiva e registrou zero escritas. [Permissões](aws-permissions.md)
+A instalação com AWS CLI criou a role e a inline policy `BottlerocketWatcherReadOnly`. Após autorização do Owner, `PutRolePolicy` adicionou apenas a declaração regional de EC2. O readback comparou a role, a trust policy, o provedor e as declarações de EKS e SSM com a configuração anterior. A repetição do ajuste registrou zero escritas. [Readback operacional](evidence/aws-iam-operational.json) · [Permissões](aws-permissions.md)
 
-A configuração versionada fica em [iam/setup-role.sh](../iam/setup-role.sh) e [iam/permissions.json](../iam/permissions.json). Use a conta completa e o subject confirmado pelo run da `main` ao aplicar ou verificar a configuração.
+A configuração versionada fica em [iam/setup-role.sh](../iam/setup-role.sh), [iam/permissions.json](../iam/permissions.json) e [iam/permissions-ec2.json](../iam/permissions-ec2.json). A opção `--allow-regional-image-metadata` inclui `ec2:DescribeImages` em `sa-east-1` no readback e no simulador. Use a conta completa e o subject confirmado pelo run da `main` ao aplicar ou verificar a configuração.
 
 ```sh
-bash iam/setup-role.sh apply "$aws_account_id" "$verified_main_subject"
-bash iam/setup-role.sh verify "$aws_account_id" "$verified_main_subject"
-bash iam/setup-role.sh simulate "$aws_account_id" "$verified_main_subject"
+bash iam/setup-role.sh apply "$aws_account_id" "$verified_main_subject" --allow-regional-image-metadata
+bash iam/setup-role.sh verify "$aws_account_id" "$verified_main_subject" --allow-regional-image-metadata
+bash iam/setup-role.sh simulate "$aws_account_id" "$verified_main_subject" --allow-regional-image-metadata
 ```
 
 O [workflow](../.github/workflows/watcher.yml) usa o commit fixado de `aws-actions/configure-aws-credentials` com sessão STS de 900 segundos. A configuração IAM de duração máxima da role aceita a partir de 3.600 segundos. Assim, os 900 segundos valem para o pedido do workflow. Uma sessão solicitada em outro workflow confiável da `main` fica sujeita ao teto IAM. A identidade retornada por STS é verificada contra conta, role e nome esperado da sessão. [Duração de AssumeRoleWithWebIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html) · [Teto da role IAM](https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateRole.html)
@@ -48,8 +48,8 @@ O secret de repositório `AWS_ROLE_ARN` fornece o identificador da role. As cred
 ## Execução representativa
 
 ```sh
-gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true -f ssm_only=true
+gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true
 gh workflow run watcher.yml --ref main -f mode=automatic -f dry_run=true
 ```
 
-O dry-run restrito deixa EC2 como não executado e permite comprovar OIDC, STS, EKS e SSM. Depois de concluir a homologação da matriz, `WATCHER_AWS_ACTIVE=true` seleciona o modo AWS no cron `17 */6 * * *` UTC. Um dispatch com `mode=automatic` exercita o mesmo seletor, identificando o run como `workflow_dispatch`. Um evento `schedule` aparece separadamente na evidência. O [relatório de validação](aws-live-validation.md) registra separadamente os eventos observados. [Eventos de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+O dry-run completo confirma OIDC, STS, EKS, SSM e EC2. Use `ssm_only=true` para uma prévia que deixa EC2 como não executado. A variável `WATCHER_AWS_ACTIVE=true` seleciona o modo AWS no cron `17 */6 * * *` UTC. Um dispatch com `mode=automatic` exercita o mesmo seletor, identificando o run como `workflow_dispatch`. Um evento `schedule` aparece separadamente na evidência. O [relatório de validação](aws-live-validation.md) registra separadamente os eventos observados. [Eventos de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)

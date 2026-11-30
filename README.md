@@ -26,14 +26,14 @@ Use um diretório de saída novo a cada execução. A configuração fica em [wa
 ## Executar no GitHub
 
 ```sh
-gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true -f ssm_only=true
 gh workflow run watcher.yml --ref main -f mode=automatic -f dry_run=true
-gh workflow run watcher.yml --ref main -f mode=public-live
+gh workflow run watcher.yml --ref main -f mode=aws-read-only
+gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true -f ssm_only=true
 gh workflow run watcher.yml --ref main -f mode=public-live -f dry_run=true
 gh workflow run watcher.yml --ref main -f mode=fixture
 ```
 
-O agendamento é `17 */6 * * *` UTC. O cron e o dispatch com `mode=automatic` selecionam `aws-read-only` quando `WATCHER_AWS_ACTIVE=true` e `public-live` enquanto a variável está desativada. Um dispatch também pode selecionar o modo explicitamente. O job de leitura AWS assume a role por OIDC por 900 segundos e publica um artefato de observações. A escrita do catálogo ocorre em outro job com `GITHUB_TOKEN`. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa no catálogo operacional. No modo fixture, informe o ID gerado pela fixture com a mesma revisão da política e da suíte para reproduzir a tentativa isoladamente. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
+O agendamento é `17 */6 * * *` UTC. Neste repositório, `WATCHER_AWS_ACTIVE=true` faz o cron e o dispatch com `mode=automatic` selecionar `aws-read-only`. Com a variável desativada, o seletor usa `public-live`. Um dispatch também pode selecionar o modo explicitamente. O job de leitura AWS assume a role por OIDC por 900 segundos e publica um artefato de observações. O coletor verifica a disponibilidade de cada ID obtido pelo caminho público exato do SSM com `DescribeImages`, usando filtros de AMI pública e publisher Amazon em `sa-east-1`. A escrita do catálogo ocorre em outro job com `GITHUB_TOKEN`. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa no catálogo operacional. No modo fixture, informe o ID gerado pela fixture com a mesma revisão da política e da suíte para reproduzir a tentativa isoladamente. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
 
 Abra o resumo do run e baixe o artefato `watcher-evidence`. O `run-summary.json` mostra fonte, hora UTC, revisão, janela, contagens e SHA persistido. Cada `requests/<id>/` inclui `test-request.json`. Na fixture, as tentativas simuladas também geram `test-result.json` e notificações locais `PREPARED`. Os alvos AWS confirmados ficam pendentes de certificação. O reconciliador emite até 12 novas solicitações por execução e retoma os alvos `DEFERRED_BY_LIMIT` no próximo lote. Consulte o catálogo operacional na branch [watcher-state](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/tree/watcher-state).
 

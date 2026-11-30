@@ -1,0 +1,157 @@
+{
+  "observed_at": "2026-11-30T02:16:53+00:00",
+  "source": "AWS IAM SimulatePrincipalPolicy",
+  "role": "bottlerocket-version-watcher-poc-role",
+  "checks": [
+    {
+      "case": "public_bottlerocket_parameter",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ssm:GetParameter",
+          "decision": "allowed"
+        }
+      ]
+    },
+    {
+      "case": "regional_eks_version_catalog",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "eks:DescribeClusterVersions",
+          "decision": "allowed"
+        }
+      ]
+    },
+    {
+      "case": "regional_ec2_image_metadata",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ec2:DescribeImages",
+          "decision": "allowed"
+        }
+      ]
+    },
+    {
+      "case": "private_parameter",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ssm:GetParameter",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "case": "unrelated_public_namespace",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ssm:GetParameter",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "case": "non_image_public_parameter",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ssm:GetParameter",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "case": "other_region_describe",
+      "region": "us-east-1",
+      "checks": [
+        {
+          "action": "eks:DescribeClusterVersions",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "ec2:DescribeImages",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "case": "other_region_parameter",
+      "region": "us-east-1",
+      "checks": [
+        {
+          "action": "ssm:GetParameter",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "case": "unused_parameter_permissions",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ssm:GetParameters",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "ssm:GetParametersByPath",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "ssm:PutParameter",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "case": "prohibited_account_operations",
+      "region": "sa-east-1",
+      "checks": [
+        {
+          "action": "ec2:RunInstances",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "ec2:DescribeInstances",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "eks:CreateCluster",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "eks:DescribeCluster",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "iam:CreateRole",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "iam:PassRole",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "organizations:ListAccounts",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "operation": "simulate",
+      "role": "bottlerocket-version-watcher-poc-role",
+      "policy": "BottlerocketWatcherReadOnly",
+      "aws_account_suffix": "9769",
+      "provider": "token.actions.githubusercontent.com",
+      "audience": "sts.amazonaws.com",
+      "subject": "repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main",
+      "region": "sa-east-1",
+      "max_session_duration_seconds": 3600,
+      "requested_session_duration_seconds": 900,
+      "regional_image_metadata": true,
+      "aws_writes": 0
+    }
+  ]
+}
