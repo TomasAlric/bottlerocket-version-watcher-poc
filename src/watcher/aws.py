@@ -12,7 +12,6 @@ from .matrix import plan_matrix
 from .sources import DiscoveryError, _aws_failure, ami_availability, eks_support
 
 REGION = "sa-east-1"
-ROLE_NAME = "bottlerocket-version-watcher-poc-role"
 
 
 class AwsCliError(Exception):
@@ -68,8 +67,8 @@ class AwsCli:
 def verify_role(client, expected_arn, session):
     try:
         identity = client.call("sts get-caller-identity")
-        match = re.fullmatch(rf"arn:aws:iam::([0-9]{{12}}):role/{ROLE_NAME}", expected_arn)
-        if match and identity["Arn"] == f"arn:aws:sts::{match[1]}:assumed-role/{ROLE_NAME}/{session}":
+        match = re.fullmatch(r"arn:aws:iam::([0-9]{12}):role/([A-Za-z0-9+=,.@_/-]+)", expected_arn)
+        if match and identity["Arn"] == f"arn:aws:sts::{match[1]}:assumed-role/{match[2].rsplit('/', 1)[-1]}/{session}":
             if identity["Account"] == match[1]:
                 return
     except (AwsCliError, KeyError, TypeError, ValueError, TimeoutError) as error:

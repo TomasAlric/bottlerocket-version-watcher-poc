@@ -67,3 +67,21 @@ def serialize_payload(payload):
     except (KeyError, TypeError, IndexError, ValueError, AttributeError, StopIteration):
         raise ValueError("Identificação, aviso de simulação ou ações do card inválidos.") from None
     return serialize(payload)
+
+
+def serialize_corporate(payload):
+    if not FLOW_VALIDATOR.is_valid(payload):
+        raise ValueError("Envelope HTTP genérico inválido.")
+    try:
+        card = payload["adaptive_card"]
+        actions = card["actions"]
+        if (card["body"][0]["id"] != payload["event_id"]
+                or not isinstance(actions, list) or len(actions) > 2):
+            raise ValueError("Identificação ou ações inconsistentes.")
+        for action in actions:
+            if action["type"] != "Action.OpenUrl":
+                raise ValueError("Ação não autorizada no cartão.")
+            https_url(action["url"])
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise ValueError("Cartão incompatível com o transporte.") from None
+    return serialize(payload)

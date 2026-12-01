@@ -9,7 +9,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from teams_poc import sender
+from teams_notifications import sender
+from teams_notifications.card import render_card
+from teams_notifications.model import load_fixture
+from teams_notifications.transport import corporate_envelope
 
 ROOT = Path(__file__).resolve().parents[1]
 CANARY = "segredo-canario-exclusivo"
@@ -23,7 +26,7 @@ class SenderTests(unittest.TestCase):
         cls.addClassCleanup(temp.cleanup)
         cls.payloads = Path(temp.name)
         subprocess.run(
-            [sys.executable, "-m", "teams_poc", "--scenario", "all", "--output", temp.name],
+            [sys.executable, "-m", "teams_notifications", "--scenario", "all", "--output", temp.name],
             cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
         )
 
@@ -49,7 +52,7 @@ class SenderTests(unittest.TestCase):
         self.assertNotIn("teams.example.invalid", stream.getvalue())
         return code, reports, stream.getvalue()
 
-    @patch("teams_poc.sender.http.client.HTTPSConnection")
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
     def test_accepted_is_only_http_acceptance_and_batch_is_sequential(self, connect):
         connection = connect.return_value
         connection.getresponse.return_value.status = 202
@@ -73,7 +76,7 @@ class SenderTests(unittest.TestCase):
         self.assertEqual(connection.close.call_count, 5)
         self.assertGreater(connect.call_args.kwargs["timeout"], 0)
 
-    @patch("teams_poc.sender.http.client.HTTPSConnection")
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
     def test_rejection_and_redirect_stop_after_success_scenario(self, connect):
         connection = connect.return_value
         for status in (403, 307):
@@ -90,7 +93,7 @@ class SenderTests(unittest.TestCase):
                 connection.request.assert_called_once()
                 connection.getresponse.return_value.read.assert_not_called()
 
-    @patch("teams_poc.sender.http.client.HTTPSConnection")
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
     def test_timeout_is_unknown_and_never_retried(self, connect):
         connection = connect.return_value
         connection.getresponse.side_effect = TimeoutError(ENDPOINT)
@@ -101,7 +104,7 @@ class SenderTests(unittest.TestCase):
         self.assertIsNone(reports["success"]["http_status"])
         connection.request.assert_called_once()
 
-    @patch("teams_poc.sender.http.client.HTTPSConnection")
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
     def test_invalid_or_missing_secret_blocks_before_connection(self, connect):
         for endpoint in ("", ENDPOINT.replace("https:", "http:"), f"[flow]({ENDPOINT})",
                          ENDPOINT + "\n", ENDPOINT + "#fragment", "https://invalid:port/path"):
@@ -112,7 +115,7 @@ class SenderTests(unittest.TestCase):
                 self.assertIsNotNone(reports["success"]["event_id"])
         connect.assert_not_called()
 
-    @patch("teams_poc.sender.http.client.HTTPSConnection")
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
     def test_tampered_or_oversize_payload_blocked_before_post(self, connect):
         payloads = Path(self.temp.name) / "source"
         directory = payloads / "success"
@@ -129,6 +132,49 @@ class SenderTests(unittest.TestCase):
         connect.assert_not_called()
 
 
+class CorporateSenderTests(unittest.TestCase):
+    def setUp(self):
+        fixture = load_fixture("success")
+        self.payload = corporate_envelope(fixture, render_card(fixture))
+
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
+    def test_publication_requires_correlated_receipt(self, connect):
+        reply = connect.return_value.getresponse.return_value
+        reply.getheader.return_value = "application/json; charset=utf-8"
+        receipt = {"event_id": self.payload["event_id"], "status": "DELIVERED", "publication_id": "msg-42"}
+        for status, body, expected in (
+            (200, receipt, "DELIVERED"),
+            (200, {**receipt, "event_id": "different"}, "ACCEPTED"),
+            (200, {**receipt, "publication_id": ENDPOINT}, "ACCEPTED"),
+            (202, receipt, "ACCEPTED"),
+            (401, {}, "FAILED"),
+            (504, {}, "UNKNOWN"),
+        ):
+            with self.subTest(status=status, expected=expected):
+                connect.reset_mock()
+                reply.status = status
+                reply.read.return_value = json.dumps(body).encode()
+                report = sender.deliver(self.payload, ENDPOINT, transport="power_automate",
+                                        authorization=f"Bearer {CANARY}")
+                self.assertEqual(report["status"], expected)
+                self.assertNotIn(CANARY, json.dumps(report))
+                connect.return_value.request.assert_called_once()
+                sent = connect.return_value.request.call_args.kwargs
+                self.assertEqual(sent["headers"]["Authorization"], f"Bearer {CANARY}")
+                self.assertEqual(json.loads(sent["body"]), self.payload)
+                self.assertEqual(report.get("publication_id"), "msg-42" if expected == "DELIVERED" else None)
+
+    @patch("teams_notifications.sender.http.client.HTTPSConnection")
+    def test_wrong_transport_and_injected_authorization_do_not_call_https(self, connect):
+        wrong = sender.deliver(self.payload, ENDPOINT, transport="teams_webhook")
+        self.assertEqual(wrong["status"], "BLOCKED")
+        invalid = sender.deliver(self.payload, ENDPOINT, transport="power_automate",
+                                 authorization=f"Bearer {CANARY}\r\nInjected: yes")
+        self.assertEqual(invalid["status"], "BLOCKED")
+        self.assertNotIn(CANARY, json.dumps(invalid))
+        connect.assert_not_called()
+
+
 class WorkflowTests(unittest.TestCase):
     def test_secret_and_sender_require_explicit_send_on_main(self):
         workflow = (ROOT / ".github/workflows/test-teams-notification.yml").read_text()
@@ -138,12 +184,12 @@ class WorkflowTests(unittest.TestCase):
                           and not line.startswith("   ")], ["workflow_dispatch:"])
         self.assertIn("default: false", trigger.split("      send:\n")[1])
         self.assertNotIn("secrets.", generate)
-        self.assertNotIn("teams_poc.sender", generate)
-        self.assertIn("    if: inputs.send && github.ref == 'refs/heads/main'\n", send)
+        self.assertNotIn("teams_notifications.sender", generate)
+        self.assertIn("    if: inputs.send && github.ref_type == 'branch' && github.ref_name == (vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch)\n", send)
         self.assertIn("    needs: generate\n", send)
         self.assertIn("artifact-ids: ${{ needs.generate.outputs.payload_artifact }}", send)
         self.assertEqual(workflow.count("secrets."), 1)
-        self.assertIn("          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}", send)
+        self.assertIn("          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_TEST_WEBHOOK_URL }}", send)
         self.assertNotIn("id-token", workflow)
         self.assertNotIn("contents: write", workflow)
         self.assertEqual(workflow.count("persist-credentials: false"), workflow.count("actions/checkout@"))

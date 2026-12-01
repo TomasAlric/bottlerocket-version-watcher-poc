@@ -11,7 +11,9 @@
     "scenario": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$"},
     "version": {"type": "string", "pattern": "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:[-+][0-9A-Za-z.+-]+)?$", "maxLength": 48},
     "certification_type": {"$ref": "#/$defs/label"},
-    "state": {"enum": ["COMPLETED", "IN_PROGRESS", "CANCELLED"]},
+    "state": {"enum": ["COMPLETED", "IN_PROGRESS", "CANCELLED", "INCONCLUSIVE"]},
+    "revision": {"type": "integer", "minimum": 1},
+    "evidence_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "environment": {"$ref": "#/$defs/label"},
     "duration_seconds": {"type": "integer", "minimum": 0},
     "targets": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/target"}},
@@ -31,6 +33,29 @@
       "required": ["status"],
       "properties": {
         "status": {"enum": ["DESTROYED", "FAILED", "UNKNOWN", "KEPT", "RECOVERED"]},
+        "batch_summary": {
+          "type": "object",
+          "propertyNames": {"enum": ["DESTROYED", "FAILED", "UNKNOWN", "KEPT", "RECOVERED"]},
+          "additionalProperties": {"type": "integer", "minimum": 1}
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "evidence_url"],
+          "properties": {
+            "reason": {"$ref": "#/$defs/label"},
+            "evidence_url": {"$ref": "#/$defs/url"}
+          }
+        },
+        "recovery_evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["failure_url", "recovery_url"],
+          "properties": {
+            "failure_url": {"$ref": "#/$defs/url"},
+            "recovery_url": {"$ref": "#/$defs/url"}
+          }
+        },
         "destroy": {"$ref": "#/$defs/observation"},
         "janitor": {"$ref": "#/$defs/observation"},
         "destroy_retry": {"$ref": "#/$defs/observation"},
@@ -73,10 +98,11 @@
       "properties": {
         "product": {"$ref": "#/$defs/label"},
         "scenario": {"$ref": "#/$defs/label"},
+        "variant": {"$ref": "#/$defs/label"},
         "architecture": {"$ref": "#/$defs/label"},
         "region": {"$ref": "#/$defs/label"},
         "kubernetes": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"},
-        "outcome": {"enum": ["PASSED", "FAILED", "PENDING", "NOT_RUN"]},
+        "outcome": {"enum": ["PASSED", "FAILED", "PENDING", "NOT_RUN", "INCONCLUSIVE"]},
         "detail": {"type": "string", "minLength": 1, "maxLength": 180, "pattern": "\\S"}
       }
     },
@@ -86,6 +112,7 @@
       "required": ["status"],
       "properties": {
         "status": {"enum": ["PASSED", "FAILED", "PENDING", "NOT_RUN", "UNKNOWN", "NOT_APPLICABLE"]},
+        "required": {"type": "boolean"},
         "evidence_url": {"$ref": "#/$defs/url"}
       }
     }

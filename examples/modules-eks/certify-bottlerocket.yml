@@ -1,0 +1,124 @@
+name: Certificação Bottlerocket — EKS
+run-name: Certification ${{ fromJSON(inputs.request_json).batch_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      request_json:
+        description: Frozen batch request from the certification controller
+        required: true
+        type: string
+
+permissions: {}
+env:
+  CERTIFICATION_PRODUCT: EKS
+  CERTIFICATION_API_VERSION: ${{ vars.CERTIFICATION_API_VERSION || '2026-03-10' }}
+  CERTIFICATION_EXECUTOR_WORKFLOW: ${{ vars.CERTIFICATION_EXECUTOR_WORKFLOW || 'certify-bottlerocket.yml' }}
+  CERTIFICATION_EXECUTOR_REF: ${{ vars.CERTIFICATION_EXECUTOR_REF }}
+  CERTIFICATION_MODULE_REPOSITORY: ${{ vars.CERTIFICATION_MODULE_REPOSITORY }}
+  CERTIFICATION_DISPATCH_ACTOR: ${{ vars.CERTIFICATION_DISPATCH_ACTOR }}
+  CERTIFICATION_SUITE_REVISION: ${{ vars.CERTIFICATION_SUITE_REVISION }}
+  CERTIFICATION_ACCEPT_KEEP: ${{ vars.CERTIFICATION_ACCEPT_KEEP }}
+  PYTHONPATH: contracts/src
+
+jobs:
+  admission:
+    if: github.actor == vars.CERTIFICATION_DISPATCH_ACTOR && github.ref == vars.CERTIFICATION_EXECUTOR_REF
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      module_repository: ${{ steps.reserve.outputs.module_repository }}
+      module_sha: ${{ steps.reserve.outputs.module_sha }}
+    steps:
+      - name: Validate configured contract source
+        env:
+          CONTRACT_REPOSITORY: ${{ vars.CERTIFICATION_CONTRACT_REPOSITORY }}
+          CONTRACT_SHA: ${{ vars.CERTIFICATION_CONTRACT_SHA }}
+        run: |
+          [[ "$CONTRACT_REPOSITORY" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$CONTRACT_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: ${{ vars.CERTIFICATION_CONTRACT_REPOSITORY }}
+          ref: ${{ vars.CERTIFICATION_CONTRACT_SHA }}
+          token: ${{ secrets.CERTIFICATION_CONTRACT_TOKEN || github.token }}
+          path: contracts
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r contracts/requirements.txt
+      - name: Reserve the batch once
+        id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST_JSON: ${{ inputs.request_json }}
+        run: |
+          printf '%s' "$REQUEST_JSON" > "$RUNNER_TEMP/request.json"
+          python contracts/examples/adapter.py admit --request "$RUNNER_TEMP/request.json"
+
+  runtime:
+    needs: admission
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      # Add the runtime permissions required by the existing module workflow here.
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.sha }}
+          path: executor
+          persist-credentials: false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: ${{ vars.CERTIFICATION_CONTRACT_REPOSITORY }}
+          ref: ${{ vars.CERTIFICATION_CONTRACT_SHA }}
+          token: ${{ secrets.CERTIFICATION_CONTRACT_TOKEN || github.token }}
+          path: contracts
+          persist-credentials: false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: ${{ needs.admission.outputs.module_repository }}
+          ref: ${{ needs.admission.outputs.module_sha }}
+          token: ${{ secrets.CERTIFICATION_MODULE_SOURCE_TOKEN || github.token }}
+          path: module-source
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Prepare interface to the existing tests
+        env:
+          REQUEST_JSON: ${{ inputs.request_json }}
+          MODULE_SHA: ${{ needs.admission.outputs.module_sha }}
+        run: |
+          python -m pip install -r contracts/requirements.txt
+          test "$(git -C module-source rev-parse HEAD)" = "$MODULE_SHA"
+          test -x executor/.github/certification/run-tests
+          test -x executor/.github/certification/cleanup
+          printf '%s' "$REQUEST_JSON" > "$RUNNER_TEMP/request.json"
+          mkdir "$RUNNER_TEMP/observations"
+      # Place the already-approved module setup and runner credential steps here.
+      - name: Run existing tests for the requested targets
+        id: tests
+        run: |
+          executor/.github/certification/run-tests "$RUNNER_TEMP/request.json" \
+            "$GITHUB_WORKSPACE/module-source" "$RUNNER_TEMP/observations"
+      - name: Record retention or cleanup, including test failure
+        if: always() && steps.tests.outcome != '' && steps.tests.outcome != 'skipped'
+        run: |
+          executor/.github/certification/cleanup "$RUNNER_TEMP/request.json" \
+            "$GITHUB_WORKSPACE/module-source" "$RUNNER_TEMP/observations"
+      - name: Assemble and validate observed results
+        id: result
+        if: always() && steps.tests.outcome != '' && steps.tests.outcome != 'skipped'
+        run: |
+          python contracts/examples/adapter.py publish --request "$RUNNER_TEMP/request.json" \
+            --observations "$RUNNER_TEMP/observations" --output "$RUNNER_TEMP/result.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.result.outcome == 'success'
+        with:
+          name: certification-result-${{ fromJSON(inputs.request_json).batch_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/result.json
+          if-no-files-found: error

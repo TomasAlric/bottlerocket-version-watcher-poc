@@ -14,19 +14,21 @@ operation="$1"
 account="$2"
 subject="$3"
 image_metadata="${4:-}"
-expected_subject='repo:TomasAlric@82914085/bottlerocket-version-watcher-poc@1477219629:ref:refs/heads/main'
-role_name=bottlerocket-version-watcher-poc-role
+role_name=${WATCHER_ROLE_NAME:-containers-products-bottlerocket-watcher}
 policy_name=BottlerocketWatcherReadOnly
 region=sa-east-1
-issuer=token.actions.githubusercontent.com
+issuer=${WATCHER_OIDC_ISSUER:-token.actions.githubusercontent.com}
 audience=sts.amazonaws.com
 role_arn="arn:aws:iam::$account:role/$role_name"
 provider_arn="arn:aws:iam::$account:oidc-provider/$issuer"
 policy_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 case "$operation" in apply|verify|simulate) ;; *) fail 'Unrecognized operation' ;; esac
-[[ "$account" =~ ^[0-9]{8}9769$ ]] || fail 'Expected the complete authorized account ID ending in 9769'
-[[ "$subject" == "$expected_subject" ]] || fail 'Expected the immutable main claim observed on the GitHub issuer'
+[[ "$account" =~ ^[0-9]{12}$ ]] || fail 'Expected the approved 12-digit AWS account ID'
+[[ "$subject" =~ ^repo:[A-Za-z0-9_.-]+(@[0-9]+)?/[A-Za-z0-9_.-]+(@[0-9]+)?:ref:refs/heads/[A-Za-z0-9_./-]+$ ]] ||
+  fail 'Provide the exact OIDC subject observed on the control branch'
+[[ "$role_name" =~ ^[A-Za-z0-9+=,.@_-]{1,64}$ ]] || fail 'Invalid role name'
+[[ "$issuer" =~ ^[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]+)?$ ]] || fail 'Invalid issuer host or path'
 [[ -z "$image_metadata" || "$image_metadata" == --allow-regional-image-metadata ]] || fail 'Unrecognized option'
 
 aws_json() {
@@ -51,7 +53,7 @@ cleanup() {
   rmdir "$tmp"
 }
 trap cleanup EXIT
-jq -n --arg principal "$provider_arn" --arg audience "$audience" --arg subject "$subject" '
+jq -n --arg issuer "$issuer" --arg principal "$provider_arn" --arg audience "$audience" --arg subject "$subject" '
   {
     Version:"2012-10-17",
     Statement:[{
@@ -59,8 +61,8 @@ jq -n --arg principal "$provider_arn" --arg audience "$audience" --arg subject "
       Principal:{Federated:$principal},
       Action:"sts:AssumeRoleWithWebIdentity",
       Condition:{StringEquals:{
-        "token.actions.githubusercontent.com:aud": $audience,
-        "token.actions.githubusercontent.com:sub": $subject
+        ($issuer + ":aud"): $audience,
+        ($issuer + ":sub"): $subject
       }}
     }]
   }
@@ -138,7 +140,7 @@ if [[ "$operation" == simulate ]]; then
   image_decision=implicitDeny
   [[ -z "$image_metadata" ]] || image_decision=allowed
   simulate_case regional_ec2_image_metadata "$image_decision" "$region" '*' ec2:DescribeImages
-  simulate_case private_parameter implicitDeny "$region"     'arn:aws:ssm:sa-east-1:123456789012:parameter/aws/service/bottlerocket/aws-ecs-2/arm64/1.70.0/image_id'     ssm:GetParameter
+  simulate_case private_parameter implicitDeny "$region"     "arn:aws:ssm:sa-east-1:$account:parameter/aws/service/bottlerocket/aws-ecs-2/arm64/1.70.0/image_id"     ssm:GetParameter
   simulate_case unrelated_public_namespace implicitDeny "$region"     'arn:aws:ssm:sa-east-1::parameter/aws/service/other-project/arm64/1.70.0/image_id' ssm:GetParameter
   simulate_case non_image_public_parameter implicitDeny "$region"     'arn:aws:ssm:sa-east-1::parameter/aws/service/bottlerocket/aws-ecs-2/arm64/1.70.0/image_name' ssm:GetParameter
   simulate_case other_region_describe implicitDeny us-east-1 '*' eks:DescribeClusterVersions ec2:DescribeImages
@@ -149,7 +151,7 @@ fi
 
 jq -n --arg operation "$operation" --arg role "$role_name" --arg policy "$policy_name"   --arg subject "$subject" --arg issuer "$issuer" --arg audience "$audience"   --arg region "$region" --arg imageMetadata "$image_metadata" --argjson writes "$aws_writes" '
   {
-    operation: $operation, role: $role, policy: $policy, aws_account_suffix: "9769",
+    operation: $operation, role: $role, policy: $policy,
     provider: $issuer, audience: $audience, subject: $subject, region: $region,
     max_session_duration_seconds: 3600, requested_session_duration_seconds: 900,
     regional_image_metadata: ($imageMetadata != ""), aws_writes: $writes

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Containers Products certification result for one remote batch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "campaign_id", "batch_id", "attempt", "request_digest", "executor", "module_repository", "module_ref", "suite_revision", "policy_revision", "observed_at", "targets", "cleanup"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "campaign_id": {"type": "string", "pattern": "^campaign-[0-9a-f]{64}$"},
+    "batch_id": {"type": "string", "pattern": "^batch-[0-9a-f]{64}$"},
+    "attempt": {"$ref": "#/$defs/id"},
+    "request_digest": {"$ref": "#/$defs/digest"},
+    "executor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "workflow", "workflow_ref", "workflow_sha", "run_id", "run_attempt"],
+      "properties": {
+        "repository": {"$ref": "#/$defs/repository"},
+        "workflow": {"type": "string", "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$", "maxLength": 100},
+        "workflow_ref": {"type": "string", "pattern": "^refs/(heads|tags)/[^\\s]+$", "maxLength": 250},
+        "workflow_sha": {"$ref": "#/$defs/sha"},
+        "run_id": {"$ref": "#/$defs/id"},
+        "run_attempt": {"$ref": "#/$defs/id"}
+      }
+    },
+    "module_repository": {"$ref": "#/$defs/repository"},
+    "module_ref": {"type": "string", "pattern": "^(refs/tags/)?v?[0-9]+\\.[0-9]+\\.[0-9]+(?:\\+[A-Za-z0-9.-]+)?$", "maxLength": 100},
+    "consumed_module_sha": {"$ref": "#/$defs/sha"},
+    "suite_revision": {"$ref": "#/$defs/sha"},
+    "policy_revision": {"$ref": "#/$defs/digest"},
+    "observed_at": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "targets": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/result"}},
+    "cleanup": {"$ref": "#/$defs/cleanup"}
+  },
+  "$defs": {
+    "id": {"type": "integer", "minimum": 1},
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "maxLength": 150},
+    "evidence_url": {"type": "string", "format": "uri", "pattern": "^https://", "maxLength": 700},
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["PASSED", "FAILED", "NOT_RUN", "PENDING", "UNKNOWN", "NOT_APPLICABLE"]},
+        "evidence_url": {"$ref": "#/$defs/evidence_url"}
+      },
+      "if": {"properties": {"status": {"enum": ["PASSED", "FAILED"]}}},
+      "then": {"required": ["evidence_url"]}
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "target", "outcome", "gates"],
+      "properties": {
+        "request_id": {"type": "string", "pattern": "^request-[0-9a-f]{64}$"},
+        "target": {"$ref": "common-v1.json#/$defs/target"},
+        "outcome": {"enum": ["PASSED", "FAILED", "PENDING", "NOT_RUN", "INCONCLUSIVE"]},
+        "observed_ami_id": {"type": "string", "pattern": "^ami-(?:[0-9a-f]{8}|[0-9a-f]{17})$"},
+        "detail": {"type": "string", "minLength": 1, "maxLength": 180},
+        "evidence_url": {"$ref": "#/$defs/evidence_url"},
+        "gates": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ami_availability": {"$ref": "#/$defs/observation"},
+            "terraform_test": {"$ref": "#/$defs/observation"},
+            "taac": {"$ref": "#/$defs/observation"},
+            "p4all": {"$ref": "#/$defs/observation"}
+          }
+        }
+      },
+      "if": {"properties": {"outcome": {"enum": ["PASSED", "FAILED"]}}},
+      "then": {"required": ["observed_ami_id", "evidence_url"]}
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["DESTROYED", "FAILED", "UNKNOWN", "KEPT", "RECOVERED"]},
+        "destroy": {"$ref": "#/$defs/observation"},
+        "janitor": {"$ref": "#/$defs/observation"},
+        "destroy_retry": {"$ref": "#/$defs/observation"},
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "evidence_url"],
+          "properties": {
+            "reason": {"type": "string", "minLength": 1, "maxLength": 180, "pattern": "\\S"},
+            "evidence_url": {"$ref": "#/$defs/evidence_url"}
+          }
+        },
+        "residual_resources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "evidence_url"],
+          "properties": {
+            "count": {"type": "integer", "minimum": 0},
+            "evidence_url": {"$ref": "#/$defs/evidence_url"}
+          }
+        }
+      },
+      "if": {"properties": {"status": {"const": "KEPT"}}},
+      "then": {"required": ["retention"]},
+      "else": {"not": {"required": ["retention"]}}
+    }
+  }
+}

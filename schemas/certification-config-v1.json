@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Containers Products certification configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "github", "dispatch_enabled", "notifications_enabled", "notification_transport", "limits", "products"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "dispatch_enabled": {"type": "boolean"},
+    "notifications_enabled": {"type": "boolean"},
+    "notification_transport": {"const": "power_automate"},
+    "image_url": {"$ref": "#/$defs/https"},
+    "environment": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S"},
+    "github": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api_url", "api_version", "control_branch", "state_branch"],
+      "properties": {
+        "api_url": {"$ref": "#/$defs/https"},
+        "api_version": {"type": "string", "format": "date"},
+        "control_branch": {"$ref": "#/$defs/ref"},
+        "state_branch": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_targets_per_campaign", "max_targets_per_batch", "max_parallel", "poll_interval_seconds", "timeout_seconds", "artifact_grace_seconds"],
+      "properties": {
+        "max_targets_per_campaign": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "max_targets_per_batch": {"type": "integer", "minimum": 1, "maximum": 50},
+        "max_parallel": {"type": "integer", "minimum": 1, "maximum": 20},
+        "poll_interval_seconds": {"type": "integer", "minimum": 30, "maximum": 300},
+        "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3300},
+        "artifact_grace_seconds": {"type": "integer", "minimum": 0, "maximum": 3300}
+      }
+    },
+    "products": {"type": "array", "items": {"$ref": "#/$defs/product"}}
+  },
+  "$defs": {
+    "https": {"type": "string", "format": "uri", "pattern": "^https://[^\\s]+$", "maxLength": 700},
+    "ref": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$"},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}$"},
+    "gate": {"enum": ["ami_availability", "terraform_test", "taac", "p4all"]},
+    "gates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/gate"}
+    },
+    "module_selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["strategy"],
+          "properties": {"strategy": {"const": "latest_stable"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["strategy", "tag"],
+          "properties": {
+            "strategy": {"const": "tag"},
+            "tag": {"type": "string", "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(?:\\+[A-Za-z0-9.-]+)?$"}
+          }
+        }
+      ]
+    },
+    "executor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "workflow", "workflow_ref", "module_repository", "module_selection", "suite_revision", "retention"],
+      "properties": {
+        "repository": {"$ref": "#/$defs/repository"},
+        "workflow": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.ya?ml$", "maxLength": 100},
+        "workflow_ref": {"type": "string", "pattern": "^refs/(heads|tags)/[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$"},
+        "module_repository": {"$ref": "#/$defs/repository"},
+        "module_selection": {"$ref": "#/$defs/module_selection"},
+        "suite_revision": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
+        "retention": {"enum": ["DESTROY", "KEEP"]}
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "enabled", "orchestrator", "scenarios", "regions", "architectures", "required_gates", "executor"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+        "enabled": {"type": "boolean"},
+        "orchestrator": {"enum": ["EKS", "ECS"]},
+        "scenarios": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["managed", "karpenter", "ec2"]}},
+        "regions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z]{2}-[a-z0-9-]+-[0-9]+$"}},
+        "architectures": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["arm64", "x86_64"]}},
+        "required_gates": {"type": "object", "additionalProperties": false, "properties": {
+          "managed": {"$ref": "#/$defs/gates"}, "karpenter": {"$ref": "#/$defs/gates"}, "ec2": {"$ref": "#/$defs/gates"}
+        }},
+        "executor": {"$ref": "#/$defs/executor"}
+      }
+    }
+  }
+}

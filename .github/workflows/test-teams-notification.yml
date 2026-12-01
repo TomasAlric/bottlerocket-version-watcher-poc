@@ -1,4 +1,4 @@
-name: POC de cards do Teams
+name: Containers Products · Cards de teste
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +9,7 @@ on:
         options: [success, certification_failed, partial, cleanup_failed, cancelled, all]
         default: success
       send:
-        description: Enviar ao chat pessoal de teste
+        description: Enviar ao chat de teste
         type: boolean
         required: true
         default: false
@@ -25,9 +25,9 @@ jobs:
       payload_artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - name: Verificar a origem do envio solicitado
-        if: inputs.send && github.ref != 'refs/heads/main'
+        if: inputs.send && (github.ref_type != 'branch' || github.ref_name != (vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch))
         run: |
-          echo 'BLOCKED · Para enviar ao chat pessoal, selecione a branch main.' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo 'BLOCKED · Para enviar ao chat pessoal, selecione a branch de controle.' | tee -a "$GITHUB_STEP_SUMMARY"
           exit 1
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -42,7 +42,7 @@ jobs:
           SCENARIO: ${{ inputs.scenario }}
           PYTHONPATH: src
         run: |
-          python -m teams_poc --scenario "$SCENARIO" --output "$RUNNER_TEMP/cards" \
+          python -m teams_notifications --scenario "$SCENARIO" --output "$RUNNER_TEMP/cards" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
           cat "$RUNNER_TEMP"/cards/*/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -54,11 +54,11 @@ jobs:
 
   send:
     needs: generate
-    if: inputs.send && github.ref == 'refs/heads/main'
+    if: inputs.send && github.ref_type == 'branch' && github.ref_name == (vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
-      group: bottlerocket-poc-05a-personal-chat
+      group: containers-products-test-chat
       cancel-in-progress: false
     permissions:
       contents: read
@@ -80,10 +80,10 @@ jobs:
         shell: bash
         env:
           SCENARIO: ${{ inputs.scenario }}
-          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_TEST_WEBHOOK_URL }}
           PYTHONPATH: src
         run: |
-          python -m teams_poc.sender --scenario "$SCENARIO" --payload-dir "$RUNNER_TEMP/cards" \
+          python -m teams_notifications.sender --scenario "$SCENARIO" --payload-dir "$RUNNER_TEMP/cards" \
             --report-dir "$RUNNER_TEMP/delivery" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

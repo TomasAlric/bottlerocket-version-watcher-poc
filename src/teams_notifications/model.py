@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures" / "teams"
 SCENARIOS = ("success", "certification_failed", "partial", "cleanup_failed", "cancelled")
-OUTCOMES = ("PASSED", "FAILED", "PENDING", "NOT_RUN")
+OUTCOMES = ("PASSED", "FAILED", "PENDING", "NOT_RUN", "INCONCLUSIVE")
 GATES = {
     "ami_availability": "AMI Availability",
     "terraform_test": "Terraform Test",
@@ -36,7 +36,7 @@ def https_url(value):
 
 
 def target_key(target):
-    return tuple(target.get(k, "") for k in ("product", "scenario", "kubernetes", "architecture", "region"))
+    return tuple(target.get(k, "") for k in ("product", "scenario", "kubernetes", "architecture", "region", "variant"))
 
 
 def counts(targets):
@@ -64,9 +64,11 @@ def validate_campaign(campaign):
         raise ValueError("O inventário residual contradiz a limpeza concluída.")
     if status == "DESTROYED" and destroy not in (None, "PASSED"):
         raise ValueError("O status Destroy contradiz DESTROYED.")
-    if status == "RECOVERED" and (destroy != "FAILED" or not recovered):
+    if status == "RECOVERED" and not (cleanup.get("recovery_evidence") or destroy == "FAILED" and recovered):
         raise ValueError("RECOVERED requer falha no Destroy e recuperação por Janitor ou Destroy Retry.")
-    if status == "FAILED" and recovered:
+    if status == "KEPT" and not cleanup.get("retention") and not campaign["simulated"]:
+        raise ValueError("KEPT requer motivo e evidência da retenção.")
+    if status == "FAILED" and recovered and "batch_summary" not in cleanup:
         raise ValueError("A recuperação bem-sucedida contradiz uma falha final de limpeza.")
 
     links = campaign.get("links", {})
@@ -74,6 +76,11 @@ def validate_campaign(campaign):
         https_url(url)
     for link in links.get("evidence", []):
         https_url(link["url"])
+    if "retention" in cleanup:
+        https_url(cleanup["retention"]["evidence_url"])
+    if "recovery_evidence" in cleanup:
+        for url in cleanup["recovery_evidence"].values():
+            https_url(url)
     observations = [*campaign.get("quality_gates", {}).values(),
                     *(cleanup[k] for k in CLEANUP_STEPS if k in cleanup)]
     for observation in observations + ([residual] if residual else []):

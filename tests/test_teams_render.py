@@ -3,22 +3,22 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from teams_poc.__main__ import generate, write_campaign
-from teams_poc.card import BANNER, render_card
-from teams_poc.model import SCENARIOS, counts, event_id, load_fixture, validate_campaign
-from teams_poc.transport import MAX_BYTES, corporate_envelope, envelope, identifiers, serialize_payload
+from teams_notifications.__main__ import generate, write_campaign
+from teams_notifications.card import BANNER, render_card
+from teams_notifications.model import SCENARIOS, counts, event_id, load_fixture, validate_campaign
+from teams_notifications.transport import MAX_BYTES, corporate_envelope, envelope, identifiers, serialize_payload
 
-RUN = "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46557376724/attempts/1"
+RUN = "https://github.example.invalid/example-org/modules-eks/actions/runs/100/attempts/1"
 
 
 class TeamsCardTests(unittest.TestCase):
     def test_five_fixtures_match_the_matrix_and_both_transports(self):
         expected = {
-            "success": ((18, 0, 0, 0), "DESTROYED", "Certificação aprovada"),
-            "certification_failed": ((16, 2, 0, 0), "DESTROYED", "Certificação reprovada"),
-            "partial": ((12, 0, 6, 0), "UNKNOWN", "Certificação parcial"),
-            "cleanup_failed": ((18, 0, 0, 0), "FAILED", "Testes aprovados; limpeza falhou"),
-            "cancelled": ((4, 0, 0, 14), "UNKNOWN", "Execução cancelada"),
+            "success": ((18, 0, 0, 0, 0), "DESTROYED", "Certificação aprovada"),
+            "certification_failed": ((16, 2, 0, 0, 0), "DESTROYED", "Certificação reprovada"),
+            "partial": ((12, 0, 6, 0, 0), "UNKNOWN", "Certificação parcial"),
+            "cleanup_failed": ((18, 0, 0, 0, 0), "FAILED", "Testes aprovados; limpeza falhou"),
+            "cancelled": ((4, 0, 0, 14, 0), "UNKNOWN", "Execução cancelada"),
         }
         with tempfile.TemporaryDirectory() as directory:
             for scenario in SCENARIOS:
@@ -93,7 +93,7 @@ class TeamsCardTests(unittest.TestCase):
         }
         card = render_card(campaign)
         contents = json.dumps(card, ensure_ascii=False)
-        for label in ("SIMULAÇÃO", "POC", "v1.70.0", "Recursos residuais", "Kubernetes", "Duração",
+        for label in ("SIMULAÇÃO", "Dados de teste", "v1.70.0", "Recursos residuais", "Kubernetes", "Duração",
                       "Certificação aprovada", "EKS"):
             self.assertNotIn(label, contents)
         for label in ("v2.9.1", "Validação de AMI", "1 alvo previsto", "eu", "Critérios",
@@ -139,6 +139,23 @@ class TeamsCardTests(unittest.TestCase):
         self.assertEqual(render_card(campaign)["actions"], original["actions"][-1:])
         campaign["duration_seconds"] += 1
         self.assertNotEqual(original["body"][0]["id"], event_id(campaign))
+
+    def test_large_matrix_compacts_display_but_preserves_coverage(self):
+        campaign = load_fixture("certification_failed")
+        campaign["targets"] = [
+            {"product": f"Produto {n}", "scenario": "Validação", "architecture": "arm64",
+             "region": "sa-east-1", "outcome": "FAILED", "detail": f"Falha do alvo {n}"}
+            for n in range(60)
+        ]
+        campaign["links"]["evidence"] = [{"title": "Consolidado da campanha", "url": RUN}]
+        card = render_card(campaign)
+        content = json.dumps(card, ensure_ascii=False)
+        self.assertIn("60 alvos previstos", content)
+        self.assertIn("Mais 57 alvos reprovados", content)
+        self.assertIn("Outros 54 produtos e cenários", content)
+        self.assertIn("Consolidado da campanha", content)
+        self.assertNotIn("Falha do alvo 59", content)
+        self.assertLessEqual(len(serialize_payload(envelope(card))), MAX_BYTES)
 
     def test_byte_limit_and_simulation_banner(self):
         payload = envelope(render_card(load_fixture("success")))

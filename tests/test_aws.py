@@ -134,7 +134,7 @@ class AwsEvidenceTests(unittest.TestCase):
             self.assertFalse(list(output.glob("requests/*/test-result.json")))
 
     def test_sts_must_match_the_role_account_and_session(self):
-        role = "bottlerocket-version-watcher-poc-role"
+        role = "containers-products-bottlerocket-watcher"
         self.client.call.return_value = {
             "Account": "123456789012", "Arn": f"arn:aws:sts::123456789012:assumed-role/{role}/watcher-1-1",
         }

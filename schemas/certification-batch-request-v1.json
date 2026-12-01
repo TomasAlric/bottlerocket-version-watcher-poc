@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Containers Products remote certification batch request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "campaign_id", "batch_id", "attempt", "executor", "policy_revision", "targets"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "campaign_id": {"type": "string", "pattern": "^campaign-[0-9a-f]{64}$"},
+    "batch_id": {"type": "string", "pattern": "^batch-[0-9a-f]{64}$"},
+    "attempt": {"type": "integer", "minimum": 1},
+    "policy_revision": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "executor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "repository_id", "workflow", "workflow_id", "workflow_ref", "workflow_sha", "module_repository", "module_ref", "module_sha", "suite_revision", "retention"],
+      "properties": {
+        "repository": {"$ref": "#/$defs/repository"},
+        "repository_id": {"type": "integer", "minimum": 1},
+        "workflow": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.ya?ml$", "maxLength": 100},
+        "workflow_id": {"type": "integer", "minimum": 1},
+        "workflow_ref": {"type": "string", "pattern": "^refs/(heads|tags)/[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$"},
+        "workflow_sha": {"$ref": "#/$defs/commit"},
+        "module_repository": {"$ref": "#/$defs/repository"},
+        "module_ref": {"type": "string", "pattern": "^(refs/tags/)?v?[0-9]+\\.[0-9]+\\.[0-9]+(?:\\+[A-Za-z0-9.-]+)?$"},
+        "module_sha": {"$ref": "#/$defs/commit"},
+        "suite_revision": {"$ref": "#/$defs/commit"},
+        "retention": {"enum": ["DESTROY", "KEEP"]}
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "target", "required_gates"],
+        "properties": {
+          "request_id": {"$ref": "common-v1.json#/$defs/request_id"},
+          "target": {"$ref": "common-v1.json#/$defs/target"},
+          "required_gates": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"enum": ["ami_availability", "terraform_test", "taac", "p4all"]}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}$"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+  }
+}

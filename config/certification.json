@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "github": {
+    "api_url": "https://api.github.com",
+    "api_version": "2026-03-10",
+    "control_branch": "main",
+    "state_branch": "watcher-state"
+  },
+  "dispatch_enabled": false,
+  "notifications_enabled": false,
+  "notification_transport": "power_automate",
+  "limits": {
+    "max_targets_per_campaign": 48,
+    "max_targets_per_batch": 6,
+    "max_parallel": 1,
+    "poll_interval_seconds": 45,
+    "timeout_seconds": 300,
+    "artifact_grace_seconds": 180
+  },
+  "products": [
+    {
+      "id": "eks-managed",
+      "enabled": false,
+      "orchestrator": "EKS",
+      "scenarios": ["managed"],
+      "regions": ["sa-east-1"],
+      "architectures": ["arm64", "x86_64"],
+      "required_gates": {"managed": ["ami_availability", "terraform_test", "taac", "p4all"]},
+      "executor": {
+        "repository": "example-org/modules-eks",
+        "workflow": "certify-bottlerocket.yml",
+        "workflow_ref": "refs/heads/main",
+        "module_repository": "example-org/modules-eks",
+        "module_selection": {"strategy": "latest_stable"},
+        "suite_revision": null,
+        "retention": "DESTROY"
+      }
+    },
+    {
+      "id": "eks-karpenter",
+      "enabled": false,
+      "orchestrator": "EKS",
+      "scenarios": ["karpenter"],
+      "regions": ["sa-east-1"],
+      "architectures": ["arm64", "x86_64"],
+      "required_gates": {"karpenter": ["ami_availability", "terraform_test", "taac", "p4all"]},
+      "executor": {
+        "repository": "example-org/modules-eks",
+        "workflow": "certify-bottlerocket.yml",
+        "workflow_ref": "refs/heads/main",
+        "module_repository": "example-org/modules-eks",
+        "module_selection": {"strategy": "latest_stable"},
+        "suite_revision": null,
+        "retention": "DESTROY"
+      }
+    },
+    {
+      "id": "ecs-ec2",
+      "enabled": false,
+      "orchestrator": "ECS",
+      "scenarios": ["ec2"],
+      "regions": ["sa-east-1"],
+      "architectures": ["arm64", "x86_64"],
+      "required_gates": {"ec2": ["ami_availability", "terraform_test", "taac"]},
+      "executor": {
+        "repository": "example-org/modules-ecs-cluster",
+        "workflow": "certify-bottlerocket.yml",
+        "workflow_ref": "refs/heads/main",
+        "module_repository": "example-org/modules-ecs-cluster",
+        "module_selection": {"strategy": "latest_stable"},
+        "suite_revision": null,
+        "retention": "DESTROY"
+      }
+    }
+  ]
+}

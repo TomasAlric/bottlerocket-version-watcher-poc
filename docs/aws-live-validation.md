@@ -1,4 +1,4 @@
-# Validação AWS da POC 04
+# Validação AWS da descoberta
 
 ## Ensaio local anterior à instalação OIDC
 
@@ -94,4 +94,4 @@ A evidência representativa é um evento `workflow_dispatch`. O cron está confi
 
 **Veredito AWS no escopo pessoal — PASS.** O GitHub comprovou autenticação OIDC, consulta regional EKS/SSM/EC2, persistência em lotes, deduplicação e seleção automática com a variável ativa. [Evidências operacionais](evidence/aws-operational-runs.json)
 
-O [relatório inicial](validation-report-poc-04.md) preserva H61–H78. A disponibilidade observada fica distinta do resultado de certificação. Runtime, workflows corporativos e entrega para Power Automate ou Teams permanecem adiados.
+O [relatório inicial](validation-discovery.md) preserva H61–H78. A disponibilidade observada fica distinta do resultado de certificação. Runtime, workflows corporativos e entrega para Power Automate ou Teams permanecem adiados.

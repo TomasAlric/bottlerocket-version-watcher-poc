@@ -1,6 +1,6 @@
 # Prévia visual dos cinco cards
 
-Abra cada PNG em tamanho original para ler os detalhes da campanha. As capturas mostram o corpo que o SDK de Adaptive Cards desenhou localmente. A execução no Teams pessoal tem uma conclusão própria no [relatório da POC](../../validation-report-poc-05a.md).
+Abra cada PNG em tamanho original para ler os detalhes da campanha. As capturas mostram o corpo que o SDK de Adaptive Cards desenhou localmente. A execução no Teams pessoal tem uma conclusão própria no [relatório da POC](../../../validation-notifications.md).
 
 | Cenário | Desktop · 640 px · claro | Estreito · 320 px · escuro |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Abra cada PNG em tamanho original para ler os detalhes da campanha. As capturas 
 
 A prévia usa o SDK JavaScript da Microsoft, pacote `adaptivecards` 3.0.6, e Chromium headless 153.0.8010.12. Cada `card.json` é lido por `AdaptiveCard.parse` com versão de destino 1.2 e convertido em DOM por `AdaptiveCard.render`. Os dois HostConfig e as folhas de estilo do Designer vêm da revisão `14ec47b` do projeto AdaptiveCards. As larguras são as do espaço concedido ao cartão. O cliente de Teams controla a largura disponível, as fontes, as ações e o tema de uma publicação real. [SDK](https://www.npmjs.com/package/adaptivecards/v/3.0.6) · [HostConfig claro e escuro](https://github.com/microsoft/AdaptiveCards/tree/14ec47bea7210323245fff3308d1a83e83a59189/samples/HostConfig) · [Estilos de Teams no Designer](https://github.com/microsoft/AdaptiveCards/tree/14ec47bea7210323245fff3308d1a83e83a59189/source/nodejs/adaptivecards-designer/src/containers/teams).
 
-Para repetir a inspeção manual, gere os cinco exemplos conforme o [guia](../../teams-notification-poc.md), abra o Designer e cole o objeto de um `card.json` no editor do cartão. Selecione o host do Teams quando disponível e confira as contagens, as ações e o bloco de limpeza ao estreitar a prévia. [Designer e documentação](https://adaptivecards.microsoft.com/).
+Para repetir a inspeção manual, gere os cinco exemplos conforme o [guia](../../../teams-notifications.md), abra o Designer e cole o objeto de um `card.json` no editor do cartão. Selecione o host do Teams quando disponível e confira as contagens, as ações e o bloco de limpeza ao estreitar a prévia. [Designer e documentação](https://adaptivecards.microsoft.com/).
 
 ## Imagem do produto
 
