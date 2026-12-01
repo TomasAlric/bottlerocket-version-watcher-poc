@@ -41,4 +41,4 @@ Abra o resumo do run e baixe o artefato `watcher-evidence`. O `run-summary.json`
 - [Contratos e integração corporativa](docs/corporate-integration.md)
 - [Homologação H61–H90](docs/validation-report-poc-04.md)
 - [Configuração AWS OIDC](docs/aws-oidc-setup.md) · [Permissões](docs/aws-permissions.md) · [Validação ao vivo](docs/aws-live-validation.md)
-- [Cards de certificação simulada para o Teams (POC 05-A)](docs/teams-notification-poc.md) · [Evidências e limites da validação](docs/validation-report-poc-05a.md)
+- [Adaptive Cards de certificação para Containers Products](docs/teams-notification-poc.md) · [Evidências de validação](docs/validation-report-poc-05a.md)

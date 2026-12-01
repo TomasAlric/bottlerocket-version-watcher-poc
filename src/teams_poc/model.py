@@ -1,94 +1,97 @@
-"""Normalized, synthetic campaign results for the personal notification POC."""
+"""Validated input with one result per planned target."""
 
 import hashlib
 import json
-import re
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlsplit
 
-FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "teams"
+from jsonschema import Draft202012Validator, FormatChecker
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "fixtures" / "teams"
+SCENARIOS = ("success", "certification_failed", "partial", "cleanup_failed", "cancelled")
 OUTCOMES = ("PASSED", "FAILED", "PENDING", "NOT_RUN")
-PRODUCTS = {
-    "eks-mng": "EKS Managed Node Group",
-    "eks-karpenter": "EKS Karpenter",
-    "ecs-ec2": "ECS sobre EC2",
+GATES = {
+    "ami_availability": "AMI Availability",
+    "terraform_test": "Terraform Test",
+    "taac": "TaaC",
+    "p4all": "P4ALL",
 }
-
-# These five campaigns are the agreed examples. Check the declared scenario
-# against observed targets before letting its headline reach the renderer.
-SCENARIOS = {
-    "success": ((18, 0, 0, 0), "DESTROYED"),
-    "certification_failed": ((16, 2, 0, 0), "DESTROYED"),
-    "partial": ((12, 0, 6, 0), "UNKNOWN"),
-    "cleanup_failed": ((18, 0, 0, 0), "FAILED"),
-    "cancelled": ((4, 0, 0, 14), "UNKNOWN"),
-}
+CLEANUP_STEPS = {"destroy": "Destroy", "janitor": "Janitor", "destroy_retry": "Destroy Retry"}
+INPUT_VALIDATOR = Draft202012Validator(
+    json.loads((ROOT / "schemas/certification-card-input-v1.json").read_bytes()),
+    format_checker=FormatChecker(),
+)
 
 
-def validate_fixture(fixture):
-    required = {"simulated", "scenario", "version", "duration_minutes", "cleanup", "planned", "counts", "targets"}
-    if not isinstance(fixture, dict) or set(fixture) != required or fixture["simulated"] is not True:
-        raise ValueError("Esperada uma campanha simulada com todos os campos da POC.")
-    if fixture["scenario"] not in SCENARIOS or fixture["version"] != "v1.70.0":
-        raise ValueError("Cenário ou versão fora da campanha ilustrativa.")
-    if type(fixture["duration_minutes"]) is not int or fixture["duration_minutes"] <= 0:
-        raise ValueError("A duração simulada precisa ser um número positivo de minutos.")
-    counts = fixture["counts"]
-    if not isinstance(counts, dict) or set(counts) != set(OUTCOMES):
-        raise ValueError("Categorias de cobertura inválidas.")
-    if any(type(n) is not int or n < 0 for n in counts.values()):
-        raise ValueError("As contagens precisam ser inteiros não negativos.")
+def https_url(value):
+    if not isinstance(value, str) or any(c.isspace() or ord(c) < 32 for c in value):
+        raise ValueError("Esperada uma URL HTTPS.")
+    parsed = urlsplit(value)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+            or not FormatChecker().conforms(value, "uri") or parsed.port == 0):
+        raise ValueError("Esperada uma URL HTTPS sem credenciais.")
+    return value
 
-    targets = fixture["targets"]
-    if not isinstance(targets, list) or type(fixture["planned"]) is not int or len(targets) != fixture["planned"]:
-        raise ValueError("Cada combinação prevista precisa ter uma entrada na campanha.")
-    identities = set()
-    observed = Counter()
-    products = set()
-    for target in targets:
-        fields = {"product", "kubernetes", "architecture", "region", "outcome"}
-        if not isinstance(target, dict) or not fields <= target.keys() <= fields | {"detail"}:
-            raise ValueError("Campos de alvo incompletos ou inesperados.")
-        product, version = target["product"], target["kubernetes"]
-        if product not in PRODUCTS or target["architecture"] not in ("arm64", "x86_64"):
-            raise ValueError("Produto ou arquitetura inválida.")
-        if not isinstance(target["region"], str) or not re.fullmatch(r"[a-z]{2}-[a-z]+-[1-9]\d*", target["region"]):
-            raise ValueError("Região inválida.")
-        if product == "ecs-ec2":
-            if version is not None:
-                raise ValueError("O cenário ECS sobre EC2 não usa Kubernetes.")
-        elif not isinstance(version, str) or not re.fullmatch(r"1\.\d+", version):
-            raise ValueError("Versão de Kubernetes ausente ou inválida no alvo EKS.")
-        identity = (product, version, target["architecture"], target["region"])
-        if identity in identities or target["outcome"] not in OUTCOMES:
-            raise ValueError("Combinação duplicada ou resultado de alvo inválido.")
-        if target["outcome"] == "FAILED":
-            detail = target.get("detail")
-            if not isinstance(detail, str) or not detail.strip() or len(detail) > 180:
-                raise ValueError("Cada reprovação requer uma descrição curta.")
-        elif "detail" in target:
-            raise ValueError("A descrição de falha pertence apenas a um alvo reprovado.")
-        products.add(product)
-        identities.add(identity)
-        observed[target["outcome"]] += 1
 
-    if products != set(PRODUCTS) or any(counts[k] != observed[k] for k in OUTCOMES):
-        raise ValueError("Cobertura declarada diverge dos resultados por alvo.")
-    expected, cleanup = SCENARIOS[fixture["scenario"]]
-    if tuple(counts[k] for k in OUTCOMES) != expected or fixture["cleanup"] != cleanup:
-        raise ValueError("Os resultados ou a limpeza contradizem o cenário escolhido.")
+def target_key(target):
+    return tuple(target.get(k, "") for k in ("product", "scenario", "kubernetes", "architecture", "region"))
+
+
+def counts(targets):
+    observed = Counter(t["outcome"] for t in targets)
+    return {key: observed[key] for key in OUTCOMES}
+
+
+def validate_campaign(campaign):
+    error = next(INPUT_VALIDATOR.iter_errors(campaign), None)
+    if error:
+        raise ValueError(f"Entrada inválida em {error.json_path} ({error.validator}).")
+
+    targets = campaign["targets"]
+    if len({target_key(t) for t in targets}) != len(targets):
+        raise ValueError("Combinação prevista duplicada.")
+    if campaign["state"] != "IN_PROGRESS" and any(t["outcome"] == "PENDING" for t in targets):
+        raise ValueError("Use NOT_RUN para alvos sem execução após o encerramento.")
+
+    cleanup = campaign["cleanup"]
+    status = cleanup["status"]
+    destroy = cleanup.get("destroy", {}).get("status")
+    residual = cleanup.get("residual_resources")
+    recovered = any(cleanup.get(k, {}).get("status") == "PASSED" for k in ("janitor", "destroy_retry"))
+    if status in ("DESTROYED", "RECOVERED") and residual and residual["count"]:
+        raise ValueError("O inventário residual contradiz a limpeza concluída.")
+    if status == "DESTROYED" and destroy not in (None, "PASSED"):
+        raise ValueError("O status Destroy contradiz DESTROYED.")
+    if status == "RECOVERED" and (destroy != "FAILED" or not recovered):
+        raise ValueError("RECOVERED requer falha no Destroy e recuperação por Janitor ou Destroy Retry.")
+    if status == "FAILED" and recovered:
+        raise ValueError("A recuperação bem-sucedida contradiz uma falha final de limpeza.")
+
+    links = campaign.get("links", {})
+    for url in [links[k] for k in ("execution", "release_notes") if k in links]:
+        https_url(url)
+    for link in links.get("evidence", []):
+        https_url(link["url"])
+    observations = [*campaign.get("quality_gates", {}).values(),
+                    *(cleanup[k] for k in CLEANUP_STEPS if k in cleanup)]
+    for observation in observations + ([residual] if residual else []):
+        if "evidence_url" in observation:
+            https_url(observation["evidence_url"])
 
 
 def load_fixture(scenario):
     if scenario not in SCENARIOS:
         raise ValueError("Cenário desconhecido.")
-    fixture = json.loads((FIXTURES / f"{scenario}.json").read_text(encoding="utf-8"))
-    validate_fixture(fixture)
-    if fixture["scenario"] != scenario:
-        raise ValueError("A identidade da fixture diverge do cenário solicitado.")
+    fixture = json.loads((FIXTURES / f"{scenario}.json").read_bytes())
+    validate_campaign(fixture)
+    if not fixture["simulated"] or fixture.get("scenario") != scenario:
+        raise ValueError("A fixture deve identificar a simulação e o cenário solicitado.")
     return fixture
 
 
-def event_id(fixture):
-    normalized = json.dumps(fixture, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return "poc05a-" + hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:24]
+def event_id(campaign):
+    normalized = {**campaign, "targets": sorted(campaign["targets"], key=target_key)}
+    data = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "cert-" + hashlib.sha256(data.encode("utf-8")).hexdigest()

@@ -1,34 +1,54 @@
 {
+  "schema_version": "1",
+  "certification_id": "demo-br170-cleanup-failed",
   "simulated": true,
   "scenario": "cleanup_failed",
   "version": "v1.70.0",
-  "duration_minutes": 36,
-  "cleanup": "FAILED",
-  "planned": 18,
-  "counts": {
-    "PASSED": 18,
-    "FAILED": 0,
-    "PENDING": 0,
-    "NOT_RUN": 0
+  "certification_type": "Certificação de runtime",
+  "state": "COMPLETED",
+  "environment": "Ambiente de teste",
+  "duration_seconds": 2160,
+  "quality_gates": {
+    "ami_availability": {
+      "status": "PASSED"
+    },
+    "terraform_test": {
+      "status": "PASSED"
+    },
+    "taac": {
+      "status": "PASSED"
+    },
+    "p4all": {
+      "status": "PASSED"
+    }
+  },
+  "cleanup": {
+    "status": "FAILED",
+    "destroy": {
+      "status": "FAILED"
+    }
+  },
+  "links": {
+    "release_notes": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.70.0"
   },
   "targets": [
-    {"product": "eks-mng", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "eks-mng", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-east-1", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-east-1", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-west-2", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-west-2", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-east-1", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-east-1", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-west-2", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-west-2", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "ecs-ec2", "kubernetes": null, "region": "sa-east-1", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "ecs-ec2", "kubernetes": null, "region": "sa-east-1", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "ecs-ec2", "kubernetes": null, "region": "us-east-1", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "ecs-ec2", "kubernetes": null, "region": "us-east-1", "architecture": "arm64", "outcome": "PASSED"},
-    {"product": "ecs-ec2", "kubernetes": null, "region": "us-west-2", "architecture": "x86_64", "outcome": "PASSED"},
-    {"product": "ecs-ec2", "kubernetes": null, "region": "us-west-2", "architecture": "arm64", "outcome": "PASSED"}
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.34"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.34"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.35"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.35"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.36"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.36"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.37"},
+    {"product": "EKS", "scenario": "Managed Node Group", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.37"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.34"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.34"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.35"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.35"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.36"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.36"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.37"},
+    {"product": "EKS", "scenario": "Karpenter", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED", "kubernetes": "1.37"},
+    {"product": "ECS", "scenario": "EC2", "architecture": "arm64", "region": "sa-east-1", "outcome": "PASSED"},
+    {"product": "ECS", "scenario": "EC2", "architecture": "x86_64", "region": "sa-east-1", "outcome": "PASSED"}
   ]
 }

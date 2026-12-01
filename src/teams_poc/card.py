@@ -1,25 +1,23 @@
-"""Render a validated campaign with Adaptive Cards 1.2 host styles."""
+"""Render certification input as an informational Adaptive Card 1.2."""
 
 import re
-from collections import Counter
-from urllib.parse import urlsplit
+from itertools import groupby
 
-from .model import OUTCOMES, PRODUCTS, event_id, validate_fixture
+from .model import CLEANUP_STEPS, GATES, OUTCOMES, counts, event_id, https_url, target_key, validate_campaign
 
-REPOSITORY = "https://github.com/TomasAlric/bottlerocket-version-watcher-poc"
 LOGO = "https://avatars.githubusercontent.com/u/61023959?s=200&v=4"
 BANNER = "SIMULAÇÃO — POC pessoal"
-TITLES = {
-    "success": ("✅", "Certificação aprovada — simulação"),
-    "certification_failed": ("❌", "Certificação reprovada — simulação"),
-    "partial": ("🟡", "Certificação parcial — simulação"),
-    "cleanup_failed": ("⚠️", "Testes aprovados; limpeza falhou — simulação"),
-    "cancelled": ("⏹️", "Execução cancelada — simulação"),
+LABELS = dict(zip(OUTCOMES, ("Aprovados", "Reprovados", "Pendentes", "Não executados")))
+OBSERVATIONS = {
+    "PASSED": "Aprovado", "FAILED": "Falhou", "PENDING": "Pendente",
+    "NOT_RUN": "Não executado", "UNKNOWN": "Desconhecido", "NOT_APPLICABLE": "Não se aplica",
 }
 CLEANUP = {
-    "DESTROYED": ("✅", "Destruição concluída"),
-    "FAILED": ("⚠️", "Falha na limpeza. Ação operacional necessária"),
-    "UNKNOWN": ("🟡", "Desfecho da limpeza desconhecido"),
+    "DESTROYED": ("✅", "Destruição concluída", "good"),
+    "FAILED": ("⚠️", "Falha na limpeza. Ação operacional necessária", "attention"),
+    "UNKNOWN": ("🟡", "Desfecho da limpeza desconhecido", "default"),
+    "KEPT": ("📌", "Infraestrutura mantida intencionalmente", "default"),
+    "RECOVERED": ("🔧", "Limpeza recuperada após falha", "good"),
 }
 
 
@@ -27,88 +25,168 @@ def text(value, **style):
     return {"type": "TextBlock", "text": value, "wrap": True, **style}
 
 
-def heading(title):
-    return text(title, weight="bolder", separator=True, spacing="medium")
+def literal(value):
+    return re.sub(r"([\\`*_{}\[\]()#<>~])", r"\\\1", " ".join(value.split()))
 
 
-def render_card(fixture, *, image_url=LOGO, run_url=None, revision=None):
-    validate_fixture(fixture)
-    if not isinstance(image_url, str) or any(c.isspace() for c in image_url):
-        raise ValueError("A imagem precisa de uma URL HTTPS.")
-    url = urlsplit(image_url)
-    if url.scheme != "https" or not url.hostname or url.username is not None or url.password is not None:
-        raise ValueError("A imagem precisa de uma URL HTTPS pública.")
+def link(title, url):
+    # Percent-encode parentheses for the Markdown link destination.
+    return f"[{literal(title)}]({url.replace('(', '%28').replace(')', '%29')})"
 
-    scenario = fixture["scenario"]
-    event = event_id(fixture)
-    mark, title = TITLES[scenario]
-    logo = {"type": "Image", "url": image_url, "altText": "Logo do Bottlerocket", "width": "36px"}
-    body = [
-        text("Containers Products", size="extraLarge", weight="bolder", id=event),
-        {"type": "ColumnSet", "id": scenario, "columns": [
-            {"type": "Column", "width": "auto", "items": [logo]},
-            {"type": "Column", "width": "stretch", "verticalContentAlignment": "center",
-             "items": [text("Bottlerocket " + fixture["version"], size="medium", weight="bolder")]},
-        ]},
-        {"type": "Container", "style": "emphasis", "items": [text(BANNER, weight="bolder")]},
-        text(f"{mark}  {title}", weight="bolder", size="large"),
-        heading("Cobertura da campanha"),
-    ]
-    passed, failed, pending, not_run = (fixture["counts"][k] for k in OUTCOMES)
-    body += [
-        text(f"{fixture['planned']} previstas · {passed} aprovadas · {failed} reprovadas · "
-             f"{pending} pendentes · {not_run} não executadas", spacing="small"),
-        heading("Produtos e cenários"),
-    ]
-    labels = ("aprovada", "reprovada", "pendente", "não executada")
-    for product, name in PRODUCTS.items():
-        totals = Counter(t["outcome"] for t in fixture["targets"] if t["product"] == product)
-        coverage = ", ".join(
-            f"{totals[k]} {label if totals[k] == 1 else label + 's'}"
-            for k, label in zip(OUTCOMES, labels) if totals[k]
-        )
-        body.append(text(f"**{name}** · {coverage}", spacing="small"))
 
-    targets = fixture["targets"]
-    versions = sorted({t["kubernetes"] for t in targets if t["kubernetes"]})
-    arch = sorted({t["architecture"] for t in targets})
-    regions = sorted({t["region"] for t in targets})
-    body += [
-        text(f"Kubernetes (EKS) {', '.join(versions)} · {' e '.join(arch)}", spacing="medium"),
-        text(f"{' · '.join(regions)}\n\nDuração simulada da campanha · {fixture['duration_minutes']} min",
-             spacing="small"),
-    ]
-    if failed:
-        body.append(heading("Alvos reprovados"))
-        for t in targets:
-            if t["outcome"] == "FAILED":
-                body.append(text(f"**{PRODUCTS[t['product']]}** · {t['architecture']} · {t['region']}\n\n{t['detail']}",
-                                 spacing="small"))
-    elif pending:
-        body.append(text("Sem falhas nas combinações concluídas; cobertura incompleta",
-                         separator=True, weight="bolder"))
-    elif not_run:
-        body.append(text(f"{not_run} combinações ficaram sem execução após o cancelamento.",
-                         separator=True, weight="bolder"))
-    cleanup = fixture["cleanup"]
-    symbol, description = CLEANUP[cleanup]
-    body += [
-        heading("Limpeza simulada"),
-        text(f"{symbol} {cleanup} · {description}", spacing="small", weight="bolder"),
-        text(f"{scenario} · {event}", size="small", isSubtle=True, spacing="medium"),
-    ]
+def section(title, items):
+    return {"type": "Container", "spacing": "medium", "separator": True, "items": [
+        text(title, weight="bolder", size="medium"), *items,
+    ]}
 
-    actions = []
+
+def result(campaign, coverage):
+    if campaign["state"] == "CANCELLED":
+        return "⏹️", "Execução cancelada", "default"
+    if coverage["FAILED"]:
+        return "❌", "Certificação reprovada", "attention"
+    if campaign["state"] == "IN_PROGRESS" or coverage["PENDING"] or coverage["NOT_RUN"]:
+        return "🟡", "Certificação parcial", "default"
+    gates = campaign.get("quality_gates", {})
+    observed = [gates.get(key, {}).get("status") for key in GATES]
+    if "FAILED" in observed:
+        return "❌", "Certificação reprovada em Quality Gates", "attention"
+    cleanup = campaign["cleanup"]["status"]
+    if cleanup == "FAILED":
+        return "⚠️", "Testes aprovados; limpeza falhou", "attention"
+    if any(status not in ("PASSED", "NOT_APPLICABLE") for status in observed):
+        return "🟡", "Testes aprovados; verificação dos gates incompleta", "default"
+    return {
+        "DESTROYED": ("✅", "Certificação aprovada", "good"),
+        "UNKNOWN": ("🟡", "Testes aprovados; limpeza sem confirmação", "default"),
+        "KEPT": ("📌", "Testes aprovados; infraestrutura mantida", "default"),
+        "RECOVERED": ("🔧", "Certificação aprovada após recuperação da limpeza", "good"),
+    }[cleanup]
+
+
+def status_row(icon, title, color, size="default"):
+    return {"type": "ColumnSet", "columns": [
+        {"type": "Column", "width": "auto", "items": [text(icon, size=size, color=color)]},
+        {"type": "Column", "width": "stretch", "items": [text(title, size=size, weight="bolder")]},
+    ]}
+
+
+def planned(total):
+    return "1 alvo previsto" if total == 1 else f"{total} alvos previstos"
+
+
+def metric_row(coverage, keys):
+    return {"type": "ColumnSet", "spacing": "small", "columns": [
+        {"type": "Column", "width": "stretch", "items": [
+            text(str(coverage[key]), size="large", weight="bolder"),
+            text(LABELS[key], spacing="none"),
+        ]}
+        for key in keys
+    ]}
+
+
+def matrix(targets):
+    rows = []
+    for (product, scenario), group in groupby(targets, key=lambda t: (t["product"], t["scenario"])):
+        members = list(group)
+        coverage = counts(members)
+        breaks = " · ".join(f"{LABELS[key]} {number}" for key, number in coverage.items() if number)
+        rows += [text(literal(f"{product} · {scenario}"), weight="bolder", spacing="small"),
+                 text(f"{planned(len(members))} · {breaks}", spacing="none", isSubtle=True)]
+    for target in targets:
+        if target["outcome"] == "FAILED":
+            identity = [target["product"], target["scenario"], target.get("kubernetes"),
+                        target["architecture"], target["region"]]
+            name = literal(" · ".join(value for value in identity if value))
+            detail = f" · {literal(target['detail'])}" if "detail" in target else ""
+            rows.append(text(f"❌ {name}{detail}", spacing="small"))
+    return rows
+
+
+def observation_row(name, observation):
+    value = OBSERVATIONS[observation["status"]] if observation else "Sem evidência informada"
+    if observation and "evidence_url" in observation:
+        value += " · " + link("Evidência", observation["evidence_url"])
+    return text(f"**{name}** · {value}", spacing="small")
+
+
+def details(campaign, targets, event):
+    fields = {
+        "Kubernetes": sorted({t["kubernetes"] for t in targets if "kubernetes" in t},
+                             key=lambda version: tuple(map(int, version.split(".")))),
+        "Arquiteturas": sorted({t["architecture"] for t in targets}),
+        "Regiões": sorted({t["region"] for t in targets}),
+        "Ambiente": [campaign["environment"]] if "environment" in campaign else [],
+    }
+    if "duration_seconds" in campaign:
+        minutes, seconds = divmod(campaign["duration_seconds"], 60)
+        fields["Duração simulada" if campaign["simulated"] else "Duração"] = [f"{minutes} min {seconds} s"]
+    rows = [text(f"**{name}** · {literal(', '.join(values))}", spacing="small")
+            for name, values in fields.items() if values]
+    evidence = campaign.get("links", {}).get("evidence", [])
+    rows.extend(text(link(item["title"], item["url"]), spacing="small") for item in evidence)
+    rows.append(text(f"Certificação · {literal(campaign['certification_id'])}", size="small", isSubtle=True))
+    # Break the digest without creating a horizontally unwrappable word in narrow clients.
+    rows.append(text(f"Evento · {event[:21]}…{event[-8:]}", size="small", isSubtle=True, spacing="none"))
+    return rows
+
+
+def cleanup_details(cleanup):
+    status = cleanup["status"]
+    icon, description, color = CLEANUP[status]
+    rows = [status_row(icon, f"{status} · {description}", color)]
+    rows.extend(observation_row(label, cleanup[key]) for key, label in CLEANUP_STEPS.items() if key in cleanup)
+    if "residual_resources" in cleanup:
+        residual = cleanup["residual_resources"]
+        rows.append(text(f"**Recursos residuais** · {residual['count']} · "
+                         + link("Inventário", residual["evidence_url"]), spacing="small"))
+    return rows
+
+
+def render_card(campaign, *, image_url=LOGO, run_url=None):
+    validate_campaign(campaign)
+    https_url(image_url)
     if run_url is not None:
-        if not re.fullmatch(re.escape(REPOSITORY) + r"/actions/runs/[1-9]\d*(/attempts/[1-9]\d*)?", run_url):
-            raise ValueError("Esperada uma URL de execução da POC neste repositório.")
-        actions.append({"type": "Action.OpenUrl", "title": "Execução", "url": run_url})
-    if revision is not None:
-        if not re.fullmatch(r"[0-9a-f]{40}", revision):
-            raise ValueError("Informe o SHA completo e publicado da fixture.")
-        actions.append({"type": "Action.OpenUrl", "title": "Cenário", "url":
-                        f"{REPOSITORY}/blob/{revision}/fixtures/teams/{scenario}.json"})
-    actions.append({"type": "Action.OpenUrl", "title": "Notas oficiais", "url":
-                    "https://github.com/bottlerocket-os/bottlerocket/releases/tag/" + fixture["version"]})
+        https_url(run_url)
+    identifier = event_id(campaign)
+    targets = sorted(campaign["targets"], key=target_key)
+    coverage = counts(targets)
+    icon, title, color = result(campaign, coverage)
+    logo = {"type": "Image", "url": image_url, "altText": "Logo do Bottlerocket", "width": "64px"}
+    body = [
+        text("Containers Products", size="extraLarge", weight="bolder", id=identifier),
+        text("Continuous Infrastructure Certification", spacing="none", isSubtle=True),
+        {"type": "ColumnSet", "spacing": "medium", "columns": [
+            {"type": "Column", "width": "auto", "items": [logo]},
+            {"type": "Column", "width": "stretch", "verticalContentAlignment": "center", "items": [
+                text("Bottlerocket " + literal(campaign["version"]), size="large", weight="bolder"),
+                text(literal(campaign["certification_type"]), spacing="small"),
+            ]},
+        ]},
+    ]
+    if campaign["simulated"]:
+        body.append({"type": "Container", "style": "emphasis", "id": "simulation", "items": [
+            text(BANNER, weight="bolder", id=campaign.get("scenario", "simulation-label")),
+        ]})
+    body.append(status_row(icon, title, color, size="large"))
+    if campaign["state"] == "IN_PROGRESS" and not coverage["FAILED"]:
+        body.append(text("Sem falhas nas combinações concluídas; cobertura incompleta", spacing="small"))
+    gates = campaign.get("quality_gates", {})
+    body.extend([
+        section(f"Cobertura · {planned(len(targets))}", [
+            metric_row(coverage, OUTCOMES[:2]), metric_row(coverage, OUTCOMES[2:]),
+        ]),
+        section("Compatibility Matrix", matrix(targets)),
+        section("Quality Gates", [observation_row(label, gates.get(key)) for key, label in GATES.items()]),
+        section("Execution Details", details(campaign, targets, identifier)),
+        section("Infrastructure Cleanup", cleanup_details(campaign["cleanup"])),
+        text("Containers Products · Automated Certification", separator=True, size="small", isSubtle=True),
+    ])
+    links = campaign.get("links", {})
+    actions = [
+        {"type": "Action.OpenUrl", "title": label, "url": url}
+        for label, url in (("Execução", run_url or links.get("execution")), ("Notas oficiais", links.get("release_notes")))
+        if url
+    ]
     return {"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard",
             "version": "1.2", "body": body, "actions": actions}
