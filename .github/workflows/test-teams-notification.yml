@@ -1,0 +1,91 @@
+name: POC de cards do Teams
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Cenário simulado
+        type: choice
+        required: true
+        options: [success, certification_failed, partial, cleanup_failed, cancelled, all]
+        default: success
+      send:
+        description: Enviar ao chat pessoal de teste
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      payload_artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Verificar a origem do envio solicitado
+        if: inputs.send && github.ref != 'refs/heads/main'
+        run: |
+          echo 'BLOCKED · Para enviar ao chat pessoal, selecione a branch main.' | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Gerar cards e payloads
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+          PYTHONPATH: src
+        run: |
+          python -m teams_poc --scenario "$SCENARIO" --output "$RUNNER_TEMP/cards" \
+            --revision "$GITHUB_SHA" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          cat "$RUNNER_TEMP"/cards/*/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: upload
+        with:
+          name: teams-cards-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cards/
+          if-no-files-found: error
+
+  send:
+    needs: generate
+    if: inputs.send && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: bottlerocket-poc-05a-personal-chat
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.generate.outputs.payload_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/cards/
+      - name: Enviar em sequência ao webhook pessoal
+        shell: bash
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          PYTHONPATH: src
+        run: |
+          python -m teams_poc.sender --scenario "$SCENARIO" --payload-dir "$RUNNER_TEMP/cards" \
+            --report-dir "$RUNNER_TEMP/delivery" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: teams-delivery-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/delivery/
+          if-no-files-found: warn
