@@ -33,3 +33,23 @@ Em `certification_failed`, o card identifica o pod pendente no EKS Karpenter arm
 A árvore local estava limpa em `main` no início da inspeção, com HEAD e main remota em `0554d37ee26ab78e3c44bac3e4f2a5bde289682e`. O catálogo foi lido da referência remota `watcher-state` no commit `c0218792d0a7ac933508a7366bf0ccc9a2bcd035`, blob `9182ad2d0199f8889305175059e7b96cc55ed107`. Havia 54 solicitações com resultado ausente, 48 EKS e seis ECS em PENDING, e zero eventos. O cron havia executado com sucesso em 30/11/2026 às 19:26 UTC. [Catálogo da leitura inicial](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/c0218792d0a7ac933508a7366bf0ccc9a2bcd035/catalog.json) · [Run do cron](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46495269091)
 
 O gerador lê `fixtures/teams` e grava no diretório de saída informado. O remetente lê o artefato da POC e grava o relatório no diretório da execução. Nenhum deles chama o reconciliador, escreve em Git ou dispõe de um token com permissão de publicar no catálogo. Os contratos `notification-v1` e `test-result-v1`, os modos de coleta, o cron, o IAM e o OIDC permanecem na revisão operacional anterior.
+
+## Evidência hospedada
+
+O [PR de implementação #10](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/pull/10) foi integrado pelo fluxo normal, no commit `4a9853686b677ec30d3862878de0f2cf40c4fea5`. Os 52 testes passaram no [CI do PR](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46556868594) e o [CI da main](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46556922466) também passou.
+
+O [dispatch manual na main](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46556924358/attempts/1) recebeu `scenario=all` e `send=false`. O job `generate` passou, o job `send` ficou em `skipped` e os cinco resumos registraram `NOT_SENT`. A inspeção desse primeiro artefato identificou truncamento no rótulo da execução a 320 px. O rótulo foi encurtado para **Execução** e os três botões passaram a caber por extenso. A [geração hospedada da revisão corrigida](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46557176287/attempts/1) também passou com o envio desativado. O [artefato final teams-cards-1](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46557176287/artifacts/15442639958) contém 20 arquivos. Digest do arquivo compactado informado pelo GitHub: `sha256:71f8e67c99da5d738f98a72d43a8f315064054aad3080cd8cd0d399aa3815030`.
+
+A reprodução local com o mesmo SHA e a mesma URL do run gerou os mesmos 20 arquivos, byte a byte. Os cinco objetos baixados passaram no JSON Schema oficial 1.2 e o conteúdo de cada anexo coincidiu com `card.json`. Estas cópias do artefato preservam os exemplos após a expiração da retenção do Actions.
+
+| Cenário | Card para o Designer | Envelope HTTP | Resumo e ID | Bytes HTTP |
+|---|---|---|---|---:|
+| success | [Card](evidence/teams-cards/success/card.json) | [Payload](evidence/teams-cards/success/payload.json) | [Resumo](evidence/teams-cards/success/summary.md) | 2.787 |
+| certification_failed | [Card](evidence/teams-cards/certification_failed/card.json) | [Payload](evidence/teams-cards/certification_failed/payload.json) | [Resumo](evidence/teams-cards/certification_failed/summary.md) | 3.290 |
+| partial | [Card](evidence/teams-cards/partial/card.json) | [Payload](evidence/teams-cards/partial/payload.json) | [Resumo](evidence/teams-cards/partial/summary.md) | 2.935 |
+| cleanup_failed | [Card](evidence/teams-cards/cleanup_failed/card.json) | [Payload](evidence/teams-cards/cleanup_failed/payload.json) | [Resumo](evidence/teams-cards/cleanup_failed/summary.md) | 2.845 |
+| cancelled | [Card](evidence/teams-cards/cancelled/card.json) | [Payload](evidence/teams-cards/cancelled/payload.json) | [Resumo](evidence/teams-cards/cancelled/summary.md) | 2.970 |
+
+A [prova de bloqueio fora da main](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46556941905) pediu `success` com `send=true` na branch de implementação. O primeiro passo de `generate` rejeitou a origem antes do checkout. A conclusão `failure` era esperada para esse teste e o job `send` ficou em `skipped`.
+
+Após essas execuções, a leitura de `refs/heads/watcher-state` devolveu novamente `c0218792d0a7ac933508a7366bf0ccc9a2bcd035`, com o mesmo blob de catálogo, 54 pendências e zero eventos. O diff da implementação contra a base também preserva os schemas, código do watcher, configuração, IAM e workflows existentes.
