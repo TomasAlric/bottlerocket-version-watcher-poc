@@ -102,7 +102,7 @@ def render_card(fixture, *, image_url=LOGO, run_url=None, revision=None):
     if run_url is not None:
         if not re.fullmatch(re.escape(REPOSITORY) + r"/actions/runs/[1-9]\d*(/attempts/[1-9]\d*)?", run_url):
             raise ValueError("Esperada uma URL de execução da POC neste repositório.")
-        actions.append({"type": "Action.OpenUrl", "title": "Run da POC", "url": run_url})
+        actions.append({"type": "Action.OpenUrl", "title": "Execução", "url": run_url})
     if revision is not None:
         if not re.fullmatch(r"[0-9a-f]{40}", revision):
             raise ValueError("Informe o SHA completo e publicado da fixture.")
