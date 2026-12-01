@@ -1,0 +1,158 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.2",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Containers Products",
+      "wrap": true,
+      "size": "extraLarge",
+      "weight": "bolder",
+      "id": "poc05a-e349af492cff54263195e47c"
+    },
+    {
+      "type": "ColumnSet",
+      "id": "cleanup_failed",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "auto",
+          "items": [
+            {
+              "type": "Image",
+              "url": "https://avatars.githubusercontent.com/u/61023959?s=200&v=4",
+              "altText": "Logo do Bottlerocket",
+              "width": "36px"
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "verticalContentAlignment": "center",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "Bottlerocket v1.70.0",
+              "wrap": true,
+              "size": "medium",
+              "weight": "bolder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "style": "emphasis",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "SIMULAÇÃO — POC pessoal",
+          "wrap": true,
+          "weight": "bolder"
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "⚠️  Testes aprovados; limpeza falhou — simulação",
+      "wrap": true,
+      "weight": "bolder",
+      "size": "large"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Cobertura da campanha",
+      "wrap": true,
+      "weight": "bolder",
+      "separator": true,
+      "spacing": "medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "18 previstas · 18 aprovadas · 0 reprovadas · 0 pendentes · 0 não executadas",
+      "wrap": true,
+      "spacing": "small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Produtos e cenários",
+      "wrap": true,
+      "weight": "bolder",
+      "separator": true,
+      "spacing": "medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "**EKS Managed Node Group** · 6 aprovadas",
+      "wrap": true,
+      "spacing": "small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "**EKS Karpenter** · 6 aprovadas",
+      "wrap": true,
+      "spacing": "small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "**ECS sobre EC2** · 6 aprovadas",
+      "wrap": true,
+      "spacing": "small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Kubernetes (EKS) 1.34 · arm64 e x86_64",
+      "wrap": true,
+      "spacing": "medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "sa-east-1 · us-east-1 · us-west-2\n\nDuração simulada da campanha · 36 min",
+      "wrap": true,
+      "spacing": "small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Limpeza simulada",
+      "wrap": true,
+      "weight": "bolder",
+      "separator": true,
+      "spacing": "medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "⚠️ FAILED · Falha na limpeza. Ação operacional necessária",
+      "wrap": true,
+      "spacing": "small",
+      "weight": "bolder"
+    },
+    {
+      "type": "TextBlock",
+      "text": "cleanup_failed · poc05a-e349af492cff54263195e47c",
+      "wrap": true,
+      "size": "small",
+      "isSubtle": true,
+      "spacing": "medium"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "Execução",
+      "url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46557176287/attempts/1"
+    },
+    {
+      "type": "Action.OpenUrl",
+      "title": "Cenário",
+      "url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/ce523adadd61c3ec06723d6b13aed855ae0a384b/fixtures/teams/cleanup_failed.json"
+    },
+    {
+      "type": "Action.OpenUrl",
+      "title": "Notas oficiais",
+      "url": "https://github.com/bottlerocket-os/bottlerocket/releases/tag/v1.70.0"
+    }
+  ]
+}
