@@ -1,0 +1,34 @@
+{
+  "simulated": true,
+  "scenario": "partial",
+  "version": "v1.70.0",
+  "duration_minutes": 24,
+  "cleanup": "UNKNOWN",
+  "planned": 18,
+  "counts": {
+    "PASSED": 12,
+    "FAILED": 0,
+    "PENDING": 6,
+    "NOT_RUN": 0
+  },
+  "targets": [
+    {"product": "eks-mng", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "x86_64", "outcome": "PASSED"},
+    {"product": "eks-mng", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "arm64", "outcome": "PASSED"},
+    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-east-1", "architecture": "x86_64", "outcome": "PASSED"},
+    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-east-1", "architecture": "arm64", "outcome": "PASSED"},
+    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-west-2", "architecture": "x86_64", "outcome": "PASSED"},
+    {"product": "eks-mng", "kubernetes": "1.34", "region": "us-west-2", "architecture": "arm64", "outcome": "PASSED"},
+    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "x86_64", "outcome": "PASSED"},
+    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "sa-east-1", "architecture": "arm64", "outcome": "PASSED"},
+    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-east-1", "architecture": "x86_64", "outcome": "PASSED"},
+    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-east-1", "architecture": "arm64", "outcome": "PASSED"},
+    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-west-2", "architecture": "x86_64", "outcome": "PASSED"},
+    {"product": "eks-karpenter", "kubernetes": "1.34", "region": "us-west-2", "architecture": "arm64", "outcome": "PASSED"},
+    {"product": "ecs-ec2", "kubernetes": null, "region": "sa-east-1", "architecture": "x86_64", "outcome": "PENDING"},
+    {"product": "ecs-ec2", "kubernetes": null, "region": "sa-east-1", "architecture": "arm64", "outcome": "PENDING"},
+    {"product": "ecs-ec2", "kubernetes": null, "region": "us-east-1", "architecture": "x86_64", "outcome": "PENDING"},
+    {"product": "ecs-ec2", "kubernetes": null, "region": "us-east-1", "architecture": "arm64", "outcome": "PENDING"},
+    {"product": "ecs-ec2", "kubernetes": null, "region": "us-west-2", "architecture": "x86_64", "outcome": "PENDING"},
+    {"product": "ecs-ec2", "kubernetes": null, "region": "us-west-2", "architecture": "arm64", "outcome": "PENDING"}
+  ]
+}
