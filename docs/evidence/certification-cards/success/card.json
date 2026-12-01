@@ -63,7 +63,7 @@
       "items": [
         {
           "type": "TextBlock",
-          "text": "SIMULAÇÃO — POC pessoal",
+          "text": "SIMULAÇÃO — Dados de teste",
           "wrap": true,
           "weight": "bolder",
           "id": "success"
@@ -224,7 +224,7 @@
         },
         {
           "type": "TextBlock",
-          "text": "2 alvos previstos · Aprovados 2",
+          "text": "2 alvos previstos · 2 aprovados",
           "wrap": true,
           "spacing": "none",
           "isSubtle": true
@@ -238,7 +238,7 @@
         },
         {
           "type": "TextBlock",
-          "text": "8 alvos previstos · Aprovados 8",
+          "text": "8 alvos previstos · 8 aprovados",
           "wrap": true,
           "spacing": "none",
           "isSubtle": true
@@ -252,7 +252,7 @@
         },
         {
           "type": "TextBlock",
-          "text": "8 alvos previstos · Aprovados 8",
+          "text": "8 alvos previstos · 8 aprovados",
           "wrap": true,
           "spacing": "none",
           "isSubtle": true
@@ -417,11 +417,6 @@
     }
   ],
   "actions": [
-    {
-      "type": "Action.OpenUrl",
-      "title": "Execução",
-      "url": "https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46577219117/attempts/1"
-    },
     {
       "type": "Action.OpenUrl",
       "title": "Notas oficiais",

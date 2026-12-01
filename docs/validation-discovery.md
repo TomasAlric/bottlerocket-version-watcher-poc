@@ -1,6 +1,6 @@
-# Homologação POC 04 · Bottlerocket Version Watcher
+# Homologação descoberta AWS · Bottlerocket Version Watcher
 
-**POC 04 concluída com PASS no escopo pessoal.** O GitHub comprovou a descoberta pública e a persistência de H61–H78. Na etapa AWS, verificou 30 AMIs públicas via OIDC e persistiu 54 solicitações únicas em `PENDING`, em cinco lotes. `WATCHER_AWS_ACTIVE=true` está ativo e o modo automático foi homologado em uma execução representativa via dispatch. [Matriz H79–H90](aws-live-validation.md) · [Evidências operacionais](evidence/aws-operational-runs.json)
+**descoberta AWS concluída com PASS no escopo pessoal.** O GitHub comprovou a descoberta pública e a persistência de H61–H78. Na etapa AWS, verificou 30 AMIs públicas via OIDC e persistiu 54 solicitações únicas em `PENDING`, em cinco lotes. `WATCHER_AWS_ACTIVE=true` está ativo e o modo automático foi homologado em uma execução representativa via dispatch. [Matriz H79–H90](aws-live-validation.md) · [Evidências operacionais](evidence/aws-operational-runs.json)
 
 ## Evidências hospedadas
 
@@ -42,4 +42,4 @@ O [relatório AWS](aws-live-validation.md) adiciona H79–H90 e registra a nova 
 
 ## Recursos e limitações
 
-A soma observada dos sete jobs da tabela é **80 segundos de runner**, excluindo jobs pulados e espera em fila. A medição corresponde ao tempo de execução. A linha de base usou GitHub Actions, GitHub Releases API, Contents API, Git e tokens efêmeros de job. A fase seguinte adicionou a role e a política IAM dedicadas ao acesso de leitura. Runtime corporativo, Power Automate/Teams e POC 03 ficam **DEFERRED_TO_CORPORATE_VALIDATION**. Os repositórios das POCs anteriores ficaram fora das escritas. [AWS ao vivo](aws-live-validation.md)
+A soma observada dos sete jobs da tabela é **80 segundos de runner**, excluindo jobs pulados e espera em fila. A medição corresponde ao tempo de execução. A linha de base usou GitHub Actions, GitHub Releases API, Contents API, Git e tokens efêmeros de job. A fase seguinte adicionou a role e a política IAM dedicadas ao acesso de leitura. Runtime corporativo, Power Automate/Teams e etapa anterior de integração ficam **DEFERRED_TO_CORPORATE_VALIDATION**. Os repositórios das POCs anteriores ficaram fora das escritas. [AWS ao vivo](aws-live-validation.md)

@@ -1,4 +1,4 @@
-name: Bottlerocket watcher
+name: Containers Products Bottlerocket Watcher
 on:
   schedule:
     - cron: '17 */6 * * *'
@@ -20,12 +20,15 @@ on:
         type: string
         default: ''
 permissions: {}
+env:
+  WATCHER_CONTROL_BRANCH: ${{ vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch }}
+  WATCHER_STATE_BRANCH: ${{ vars.WATCHER_STATE_BRANCH || 'watcher-state' }}
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && 'bottlerocket-watcher-state' || github.run_id }}
+  group: ${{ github.ref == format('refs/heads/{0}', vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch) && 'bottlerocket-watcher-state' || github.run_id }}
   cancel-in-progress: false
 jobs:
   mode:
-    if: github.repository == 'TomasAlric/bottlerocket-version-watcher-poc' && github.ref == 'refs/heads/main'
+    if: github.ref == format('refs/heads/{0}', vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
@@ -75,7 +78,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: sa-east-1
+          aws-region: ${{ vars.WATCHER_AWS_REGION || 'sa-east-1' }}
           audience: sts.amazonaws.com
           role-duration-seconds: 900
           role-session-name: watcher-${{ github.run_id }}-${{ github.run_attempt }}

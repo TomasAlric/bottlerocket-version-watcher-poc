@@ -1,8 +1,8 @@
-# Cards e envelopes do refinamento
+# Adaptive Cards e envelopes de teste
 
-Cópias dos arquivos gerados no GitHub Actions a partir das cinco fixtures explícitas de simulação. Cada cenário possui ainda seu `summary.md`. [Artefato hospedado](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46577219117/artifacts/15453446135) · [Fixtures](../../../fixtures/teams/) · [Prévias renderizadas](../certification-preview/)
+Estes arquivos foram gerados localmente a partir das cinco fixtures. O mesmo objeto Adaptive Card é usado em cada envelope. Cada cenário também possui um resumo da geração em `summary.md`. [Fixtures](../../../fixtures/teams/) · [Prévias renderizadas](../certification-preview/)
 
-| Cenário | Adaptive Card | Envelope Teams | Envelope HTTP corporativo |
+| Cenário | Adaptive Card | Envelope Teams | Envelope HTTP |
 |---|---|---|---|
 | success | [Objeto](success/card.json) | [Teams](success/payload.json) | [Power Automate](success/corporate-payload.json) |
 | certification_failed | [Objeto](certification_failed/card.json) | [Teams](certification_failed/payload.json) | [Power Automate](certification_failed/corporate-payload.json) |

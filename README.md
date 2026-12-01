@@ -1,44 +1,29 @@
-# Bottlerocket Version Watcher
+# Containers Products · Bottlerocket Watcher
 
-POC pública que descobre releases estáveis oficiais, mantém uma janela global por SemVer e calcula o que pode ser testado para EKS e ECS sobre EC2. A publicação de uma release, a elegibilidade da combinação, a disponibilidade de AMI e o resultado do teste são registros independentes.
+O Bottlerocket Watcher descobre releases estáveis e AMIs públicas, planeja certificações nos repositórios dos módulos e consolida os resultados para informar a adoção. O GitHub Actions renderiza o Adaptive Card **Continuous Infrastructure Certification** e prepara o envio ao Power Automate para publicação no Teams.
 
-| Modo | Fonte e saída |
-|---|---|
-| `public-live` | GitHub Releases e variantes do código upstream na revisão publicada. Consultas EKS, SSM e EC2 ficam `NOT_EXECUTED`. |
-| `fixture` | Dados sintéticos e resultado simulado. O workflow usa um job de leitura, com artefato separado do catálogo real. |
-| `aws-read-only` | GitHub Releases, suporte EKS, parâmetros públicos exatos e metadados EC2. Usa AWS CLI localmente e OIDC no GitHub. As AMIs disponíveis geram solicitações `PENDING` para a futura certificação. |
+- **Descoberta** consulta fontes oficiais, suporte regional de EKS, SSM por caminho exato e disponibilidade de imagem por EC2. O catálogo mantém uma janela configurável de três releases por padrão. Os estados de publicação, elegibilidade, AMI e execução são independentes.
+- **Certificação** congela o escopo por release, dispara lotes nos módulos autorizados e correlaciona cada execução e artefato com a solicitação. O runtime e o cleanup pertencem aos módulos.
+- **Notificação** agrega a matriz inteira, incluindo alvos sem resultado. Persiste o evento e o estado de entrega. A aprovação técnica é uma evidência para a decisão de adoção pelo time.
 
-## Executar localmente
+## Começar
 
-Pré-requisitos: Python 3.12 e Git. O modo AWS também usa AWS CLI v2 e uma sessão autorizada a consultar as fontes públicas. A árvore do projeto deve ter pelo menos um commit para registrar a revisão de código.
+Use Git e Python 3.12. A coleta regional requer AWS CLI v2, credenciais apropriadas e configuração AWS OIDC quando hospedada.
 
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
-PYTHONPATH=src .venv/bin/python -m watcher --mode fixture --dry-run --output .watcher/fixture
-PYTHONPATH=src .venv/bin/python -m watcher --mode public-live --dry-run --output .watcher/live
-PYTHONPATH=src .venv/bin/python -m watcher --mode aws-read-only --dry-run --output .watcher/aws
+PYTHONPATH=src .venv/bin/python -m watcher --mode fixture --dry-run --output .watcher/discovery-test
+PYTHONPATH=src .venv/bin/python -m teams_notifications --scenario all --output .watcher/cards-test
 ```
 
-Use um diretório de saída novo a cada execução. A configuração fica em [watcher.json](config/watcher.json). A região inicial é `sa-east-1`, com `x86_64` e `arm64`. EKS usa Managed Node Groups e Karpenter como cenários consumidores. ECS usa EC2 e a família `aws-ecs-2`. NVIDIA e FIPS exigem opt-in. Para informar um módulo, use `"module": {"repository": "owner/repo", "revision": "<SHA de commit completo já resolvido>"}` e confira a revisão no repositório de origem. Apenas referências imutáveis são aceitas na política.
+Os dois comandos de exemplo usam dados de teste em diretórios novos. Para consultar releases oficiais sem AWS, execute `python -m watcher --mode public-live --dry-run --output .watcher/public-live` com `PYTHONPATH=src`. A leitura hospedada com AWS usa OIDC e separa a coleta da persistência do catálogo.
 
-## Executar no GitHub
+## Configurar e operar
 
-```sh
-gh workflow run watcher.yml --ref main -f mode=automatic -f dry_run=true
-gh workflow run watcher.yml --ref main -f mode=aws-read-only
-gh workflow run watcher.yml --ref main -f mode=aws-read-only -f dry_run=true -f ssm_only=true
-gh workflow run watcher.yml --ref main -f mode=public-live -f dry_run=true
-gh workflow run watcher.yml --ref main -f mode=fixture
-```
+1. Siga o [runbook de instalação](docs/deployment.md) para habilitar a coleta AWS, inicializar o estado e selecionar os repositórios autorizados.
+2. Cadastre produtos, gates e limites em [certification.json](config/certification.json), e mantenha a política de descoberta em [watcher.json](config/watcher.json). Instale o adaptador de referência com os hooks reais no repositório de cada módulo. [Arquitetura](docs/architecture.md) · [Contratos e integração](docs/corporate-integration.md) · [Adaptadores](docs/module-adapters.md)
+3. Use **Containers Products Certification** para prévia, início, retomada ou entrega específica. Dispatch e envio começam desabilitados. [Runbook de operações](docs/operations.md) · [Power Automate e Teams](docs/teams-notifications.md)
 
-O agendamento é `17 */6 * * *` UTC. Neste repositório, `WATCHER_AWS_ACTIVE=true` faz o cron e o dispatch com `mode=automatic` selecionar `aws-read-only`. Com a variável desativada, o seletor usa `public-live`. Um dispatch também pode selecionar o modo explicitamente. O job de leitura AWS assume a role por OIDC por 900 segundos e publica um artefato de observações. O coletor verifica a disponibilidade de cada ID obtido pelo caminho público exato do SSM com `DescribeImages`, usando filtros de AMI pública e publisher Amazon em `sa-east-1`. A escrita do catálogo ocorre em outro job com `GITHUB_TOKEN`. Use `retry_request_id` com o ID completo de uma solicitação corrente quando houver uma AMI resolvida e o alvo ainda for elegível. O mesmo pedido de repetição produz apenas uma nova tentativa no catálogo operacional. No modo fixture, informe o ID gerado pela fixture com a mesma revisão da política e da suíte para reproduzir a tentativa isoladamente. O fluxo usa o `GITHUB_TOKEN` de cada job. Um erro fica no resumo e conserva o catálogo anterior.
-
-Abra o resumo do run e baixe o artefato `watcher-evidence`. O `run-summary.json` mostra fonte, hora UTC, revisão, janela, contagens e SHA persistido. Cada `requests/<id>/` inclui `test-request.json`. Na fixture, as tentativas simuladas também geram `test-result.json` e notificações locais `PREPARED`. Os alvos AWS confirmados ficam pendentes de certificação. O reconciliador emite até 12 novas solicitações por execução e retoma os alvos `DEFERRED_BY_LIMIT` no próximo lote. Consulte o catálogo operacional na branch [watcher-state](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/tree/watcher-state).
-
-- [Arquitetura e fontes](docs/architecture.md)
-- [Contratos e integração corporativa](docs/corporate-integration.md)
-- [Homologação H61–H90](docs/validation-report-poc-04.md)
-- [Configuração AWS OIDC](docs/aws-oidc-setup.md) · [Permissões](docs/aws-permissions.md) · [Validação ao vivo](docs/aws-live-validation.md)
-- [Adaptive Cards de certificação para Containers Products](docs/teams-notification-poc.md) · [Evidências de validação](docs/validation-report-poc-05a.md)
+[Validação da entrega](docs/validation.md) · [Validação da descoberta](docs/aws-live-validation.md) · [Validação dos cartões](docs/validation-notifications.md) · [Migração opcional do endereço](docs/repository-migration.md)

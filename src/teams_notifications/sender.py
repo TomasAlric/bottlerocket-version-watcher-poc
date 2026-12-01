@@ -1,4 +1,4 @@
-"""Envio manual de artefatos gerados pela POC ao webhook pessoal do Teams."""
+"""Envio manual de cards de simulação ao webhook de teste do Teams."""
 
 import argparse
 import hashlib
@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .model import SCENARIOS, event_id, validate_campaign
-from .transport import identifiers, serialize_payload
+from .transport import identifiers, serialize_corporate, serialize_payload
 
 
 def parse_endpoint(value):
@@ -36,17 +36,79 @@ def parse_endpoint(value):
     return endpoint
 
 
-def post(endpoint, body):
+def post(endpoint, body, *, authorization=None, read_confirmation=False):
     connection = http.client.HTTPSConnection(endpoint.hostname, endpoint.port, timeout=15)
     path = endpoint.path or "/"
     if endpoint.query:
         path += "?" + endpoint.query
+    headers = {"Content-Type": "application/json; charset=utf-8"}
+    if authorization:
+        headers["Authorization"] = authorization
     try:
-        connection.request("POST", path, body=body, headers={"Content-Type": "application/json; charset=utf-8"})
-        # Somente o status é necessário. O corpo e os cabeçalhos podem conter dados do fluxo.
-        return connection.getresponse().status
+        connection.request("POST", path, body=body, headers=headers)
+        response = connection.getresponse()
+        reply = None
+        if (read_confirmation and response.status in (200, 201)
+                and response.getheader("Content-Type", "").split(";")[0].strip().lower() == "application/json"):
+            data = response.read(4097)
+            if len(data) <= 4096:
+                try:
+                    reply = json.loads(data)
+                except (ValueError, RecursionError):
+                    pass
+        return response.status, reply
     finally:
         connection.close()
+
+
+def deliver(payload, webhook_url, *, transport, authorization=None):
+    report = {
+        "event_id": None,
+        "observed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "http_status": None,
+        "status": "BLOCKED",
+    }
+    try:
+        if transport == "power_automate":
+            body = serialize_corporate(payload)
+            report["event_id"] = payload["event_id"]
+        elif transport == "teams_webhook":
+            body = serialize_payload(payload)
+            report["event_id"] = identifiers(payload)[1]
+        else:
+            raise ValueError("Transporte inválido")
+        report["payload_sha256"] = hashlib.sha256(body).hexdigest()
+    except (KeyError, ValueError, TypeError):
+        report["detail"] = "Payload incompatível com o transporte selecionado."
+        return report
+    try:
+        endpoint = parse_endpoint(webhook_url)
+        if authorization and not re.fullmatch(r"Bearer [A-Za-z0-9._~+/-]+={0,2}", authorization):
+            raise ValueError("Autorização inválida")
+    except (ValueError, TypeError):
+        report["detail"] = "Configure a URL HTTPS e a autenticação do destino selecionado."
+        return report
+    try:
+        status, reply = post(endpoint, body, authorization=authorization,
+                             read_confirmation=transport == "power_automate")
+    except (OSError, http.client.HTTPException, ValueError):
+        report.update(status="UNKNOWN", detail="Sem resposta HTTP conclusiva. Confira o histórico do fluxo.")
+        return report
+    report["http_status"] = status
+    if 200 <= status < 300:
+        publication_id = reply.get("publication_id") if isinstance(reply, dict) else None
+        if (isinstance(publication_id, str)
+                and re.fullmatch(r"[A-Za-z0-9._:-]{1,160}", publication_id)
+                and reply.get("event_id") == report["event_id"] and reply.get("status") == "DELIVERED"):
+            report.update(status="DELIVERED", publication_id=publication_id,
+                          detail="Fluxo confirmou a publicação correlacionada pelo evento.")
+        else:
+            report.update(status="ACCEPTED", detail="Webhook aceitou o POST. Publicação no chat aguarda confirmação.")
+    elif status == 408 or status >= 500:
+        report.update(status="UNKNOWN", detail="Resposta HTTP inconclusiva. Confira o histórico do fluxo.")
+    else:
+        report.update(status="FAILED", detail="Webhook rejeitou o POST.")
+    return report
 
 
 def send_one(directory, scenario, webhook_url):
@@ -68,33 +130,12 @@ def send_one(directory, scenario, webhook_url):
             raise ValueError("Cenário divergente")
         report["event_id"] = event_id(fixture)
         payload = json.loads((directory / "payload.json").read_text(encoding="utf-8"))
-        body = serialize_payload(payload)
         if identifiers(payload) != (scenario, report["event_id"]):
             raise ValueError("Identificadores divergentes")
-        report["payload_sha256"] = hashlib.sha256(body).hexdigest()
-    except (OSError, ValueError, KeyError, TypeError, IndexError):
-        report["detail"] = "Artefato inválido, ausente ou incompatível com a fixture."
+    except (OSError, ValueError, KeyError, TypeError, IndexError, StopIteration, AttributeError):
+        report["detail"] = "Artefato inválido, ausente ou incompatível com os dados de teste."
         return report
-
-    if not webhook_url:
-        report["detail"] = "Cadastre o secret TEAMS_WEBHOOK_URL para o chat pessoal de teste."
-        return report
-    try:
-        endpoint = parse_endpoint(webhook_url)
-    except ValueError:
-        report["detail"] = "Configure TEAMS_WEBHOOK_URL com a URL HTTPS original em texto simples."
-        return report
-
-    try:
-        status = post(endpoint, body)
-    except (OSError, http.client.HTTPException):
-        report.update(status="UNKNOWN", detail="Sem resposta HTTP conclusiva. Confira o histórico do fluxo.")
-        return report
-    report["http_status"] = status
-    if 200 <= status < 300:
-        report.update(status="ACCEPTED", detail="Webhook aceitou o POST. Publicação no chat aguarda confirmação.")
-    else:
-        report.update(status="FAILED", detail="Webhook retornou um status HTTP fora da faixa 2xx.")
+    report.update(deliver(payload, webhook_url, transport="teams_webhook"))
     return report
 
 

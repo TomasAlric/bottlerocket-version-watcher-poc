@@ -1,26 +1,21 @@
-# Integração com a certificação existente
+# Contratos de integração
 
-| Documento | Versão | Campos para integração |
-|---|---|---|
-| [Solicitação](../schemas/test-request-v1.json) | 1 | `request_id`, `correlation_id`, digest, tentativa, alvo completo com AMI, revisão de política, suíte, módulo imutável e execução de origem. |
-| [Resultado](../schemas/test-result-v1.json) | 1 | Identidade e contexto exatos da solicitação, resultado simulado, resumo e proveniência do executor. |
-| [Evento para Flow](../schemas/notification-v1.json) | 1 | `event_id`, release, alvo, resultado, tentativa, pendências, cobertura parcial, links e `delivery: PREPARED`. |
+| Entrada ou saída | Contrato |
+|---|---|
+| Solicitação individual do catálogo | [test-request-v1](../schemas/test-request-v1.json) |
+| Lote de certificação congelado | [certification-batch-request-v1](../schemas/certification-batch-request-v1.json) |
+| Evidência operacional do executor | [certification-batch-result-v1](../schemas/certification-batch-result-v1.json) |
+| Entrada consolidada do renderizador | [certification-card-input-v1](../schemas/certification-card-input-v1.json) |
+| POST para o Power Automate | [certification-card-power-automate-v1](../schemas/certification-card-power-automate-v1.json) |
 
-Os contratos usam JSON Schema Draft 2020-12 e validações relacionais. O digest identifica o conteúdo e a tentativa. O ID de correlação agrupa tentativas do mesmo conteúdo. O replay com o mesmo resultado mantém um único evento. Uma nova AMI ou revisão muda a correlação. A fixture gera exemplos completos de `SIMULATED_PASS`, `SIMULATED_FAIL` e solicitações sem resultado no artefato. O status da versão inteira continua em aberto quando só parte da matriz foi exercitada.
+Os schemas [test-result-v1](../schemas/test-result-v1.json) e [notification-v1](../schemas/notification-v1.json) continuam disponíveis para dados de teste e evidências anteriores. O novo resultado operacional usa a identidade do executor e a proveniência do run corroborada pelo GitHub.
 
-Para verificar um par baixado do artefato, execute:
+## Execução e evidência
 
-```sh
-PYTHONPATH=src python -m watcher.contracts caminho/test-request.json caminho/test-result.json
-```
+1. O executor recebe `request_json` por `workflow_dispatch` e valida o contrato, a identidade do chamador e a revisão do workflow. Use o nome exato `Certification <batch_id>` no run.
+2. A admissão atômica é feita em `refs/heads/certification-admission/<batch_id>`. Ela captura `batch_id`, digest canônico, run e tentativa. Instale o adaptador de referência para aplicar esse contrato antes de qualquer operação de runtime.
+3. Os hooks do módulo consomem `module_sha` e as AMIs especificadas. Registre a revisão e AMI efetivamente consumidas. Publique o único arquivo `result.json` no artefato `certification-result-<batch_id>-<run_attempt>`, inclusive após falha de teste quando o runner ainda puder coletar evidência.
+4. O coletor valida repositório, workflow, ref, SHA, run, tentativa, associação ao lote, IDs dos alvos, gates obrigatórios e digest do ZIP quando fornecido pela API. O artefato é lido como dados, com limite de tamanho. As observações de teste e cleanup pertencem ao executor autorizado.
+5. A consolidação preserva cada alvo previsto. Uma ausência vira pendência ou resultado inconclusivo conforme a fase. Um run verde sozinho não produz aprovação. Retenção exige motivo e evidência de política. Recuperação exige a falha inicial de Destroy e a evidência do Janitor ou Destroy Retry. O inventário acompanha qualquer número de recursos residuais.
 
-O comando retorna erro para JSON inválido, schema incompatível ou resultado associado a outro alvo ou tentativa.
-
-## Adaptação a EKS e ECS
-
-1. O adaptador autorizado fornece observações por região de EKS DescribeClusterVersions com `versionStatus=STANDARD_SUPPORT` e SSM GetParameter pelo caminho exato. As datas delimitam a validade da observação. A publicação da AMI deixa o alvo apto a teste.
-2. A esteira existente recebe a solicitação, checkout dos módulos e suíte por SHA, executa Terraform Test e TaaC/P4ALL no alvo indicado e relaciona a saída ao ID e à tentativa. A própria esteira é responsável por provisionamento, retenção, cleanup e Janitor.
-3. A integração de resultado consulta a API autenticada do serviço de CI para associar repositório, workflow autorizado, run, tentativa, revisão, jobs obrigatórios, artefato e árvore do módulo. Confere a identidade da solicitação e da AMI contra o registro. O contrato simulado não autentica um executor. A expansão para resultados reais requer uma revisão de schema e do adaptador.
-4. O Flow futuro valida o evento, reserva o `event_id` no seu mecanismo de deduplicação e mapeia versão, cenário, região, arquitetura, AMI, resultado e pendências para o cartão Teams. Mostra destaque para qualquer simulação e inclui links dos runs. A equipe administradora do Flow controla destino, política de retry e confirmação de entrega. Os registros desta POC permanecem `PREPARED`.
-
-O watcher informa evidências e a decisão de adoção pertence ao time e aos gates dos módulos. O modo `aws-read-only` alimenta o catálogo com observações AWS e cria solicitações pendentes de certificação. A fixture isolada produz resultados e eventos simulados. O parâmetro público SSM identifica a AMI, e a confirmação de disponibilidade usa metadados EC2. A futura execução de runtime certifica a combinação. Runtime, recebimento de execução corporativa, entrega Teams e POC 03 ficam `DEFERRED_TO_CORPORATE_VALIDATION`.
+O Devin integra os hooks no workflow já usado pelos módulos. A configuração seleciona o módulo estável e os gates de cada cenário. A adoção da versão e eventuais mudanças em releases, tags e defaults continuam no processo de aprovação do time. [Adaptadores](module-adapters.md) · [Configuração do Power Automate](teams-notifications.md)

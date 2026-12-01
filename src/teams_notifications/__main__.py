@@ -4,14 +4,14 @@ from pathlib import Path
 
 from .card import LOGO, render_card, result
 from .model import SCENARIOS, counts, event_id, load_fixture
-from .transport import corporate_envelope, envelope, serialize, serialize_payload
+from .transport import corporate_envelope, envelope, serialize, serialize_corporate, serialize_payload
 
 
 def write_campaign(campaign, output, *, fixture=False, run_url=None, image_url=LOGO):
     card = render_card(campaign, run_url=run_url, image_url=image_url)
     coverage = counts(campaign["targets"])
     identifier = event_id(campaign)
-    corporate = serialize(corporate_envelope(campaign, card))
+    corporate = serialize_corporate(corporate_envelope(campaign, card))
     teams = envelope(card)
     personal = serialize_payload(teams) if fixture else serialize(teams)
     summary = (
@@ -21,7 +21,7 @@ def write_campaign(campaign, output, *, fixture=False, run_url=None, image_url=L
         + f"- Certificação `{campaign['certification_id']}`\n"
         + f"- {len(campaign['targets'])} previstos · {coverage['PASSED']} aprovados · "
           f"{coverage['FAILED']} reprovados · {coverage['PENDING']} pendentes · "
-          f"{coverage['NOT_RUN']} não executados\n"
+          f"{coverage['NOT_RUN']} não executados · {coverage['INCONCLUSIVE']} inconclusivos\n"
         + f"- Cleanup · `{campaign['cleanup']['status']}`\n"
         + f"- `NOT_SENT` · {len(personal)} bytes (Teams) · {len(corporate)} bytes (HTTP genérico)\n"
     )

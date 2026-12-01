@@ -1,6 +1,7 @@
 """Local and GitHub Actions entry point."""
 import argparse
 import base64
+import copy
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import tempfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .aws import AwsCli, REGION, collect_observations, verify_role
 from .contracts import ContractError, digest
@@ -20,10 +22,9 @@ from .sources import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-REPOSITORY = "TomasAlric/bottlerocket-version-watcher-poc"
-REMOTE = f"https://github.com/{REPOSITORY}.git"
 STATE_REF = "refs/heads/watcher-state"
 STATE_FILE = "catalog.json"
+CERTIFICATION_FILE = "certification.json"
 MAX_STATE_BYTES = 12 * 1024 * 1024
 AWS_EVIDENCE = "aws-evidence.json"
 
@@ -46,10 +47,14 @@ def git(*args, directory=ROOT, author=None, token=None, check=True):
             "GIT_COMMITTER_EMAIL": "41898282+github-actions[bot]@users.noreply.github.com",
         })
     if token:
+        remote = git("remote", "get-url", "origin", directory=directory).stdout.decode().strip()
+        endpoint = urlsplit(remote)
+        if endpoint.scheme != "https" or not endpoint.hostname or endpoint.username is not None:
+            raise ValueError("Authenticated state writes require an HTTPS origin")
         basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
         environment.update({
             "GIT_CONFIG_COUNT": "1",
-            "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+            "GIT_CONFIG_KEY_0": f"http.https://{endpoint.netloc}/.extraheader",
             "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}",
         })
     return subprocess.run(
@@ -57,57 +62,97 @@ def git(*args, directory=ROOT, author=None, token=None, check=True):
     )
 
 
-def read_state(directory):
-    remote = git("ls-remote", "--exit-code", "origin", STATE_REF, directory=directory, check=False)
+def state_head(directory, ref, token=None):
+    remote = git("ls-remote", "--exit-code", "origin", ref, directory=directory, token=token, check=False)
     if remote.returncode == 2:
-        return None, empty_state("public-live")
+        return None
     remote.check_returncode()
-    git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", STATE_REF, directory=directory)
+    git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", ref, directory=directory, token=token)
     head = git("rev-parse", "FETCH_HEAD", directory=directory).stdout.decode().strip()
-    tree = git("ls-tree", "-r", "--full-tree", head, directory=directory).stdout
-    if not re.fullmatch(rb"100644 blob [0-9a-f]{40}\tcatalog\.json\n", tree):
-        raise ValueError("State branch must contain exactly one regular catalog.json file")
-    size = git("cat-file", "-s", f"{head}:{STATE_FILE}", directory=directory).stdout
-    if int(size) > MAX_STATE_BYTES:
-        raise ValueError("Catalog exceeds the supported state size")
-    contents = git("show", f"{head}:{STATE_FILE}", directory=directory).stdout
-    state = json.loads(contents)
-    validate_state(state, "public-live")
-    return head, state
+    tree = git("ls-tree", "-r", "--full-tree", head, directory=directory).stdout.splitlines()
+    names = set()
+    for line in tree:
+        match = re.fullmatch(rb"100644 blob [0-9a-f]{40}\t(catalog|certification)\.json", line)
+        if not match:
+            raise ValueError("State branch contains an unexpected file")
+        names.add(match[1])
+    if b"catalog" not in names:
+        raise ValueError("State branch is missing catalog.json")
+    return head
 
 
-def update_remote(directory, update, *, write, token, max_attempts=3):
-    """Retry only a compare-and-set conflict, recomputing on the newest state."""
+def read_document(directory, head, name, default):
+    if not head:
+        return default
+    size = git("cat-file", "-s", f"{head}:{name}", directory=directory, check=False)
+    if size.returncode:
+        return default
+    if int(size.stdout) > MAX_STATE_BYTES:
+        raise ValueError(f"{name} exceeds the supported state size")
+    return json.loads(git("show", f"{head}:{name}", directory=directory).stdout)
+
+
+def read_state(directory, *, ref=STATE_REF, token=None):
+    head = state_head(directory, ref, token)
+    catalog = read_document(directory, head, STATE_FILE, empty_state("public-live"))
+    validate_state(catalog, "public-live")
+    return head, catalog
+
+
+def update_document(directory, name, read, update, *, write, token, ref, max_attempts=3):
+    """Recompute only a local transformation after a non-fast-forward race."""
     for attempt in range(1, max_attempts + 1):
-        head, previous = read_state(directory)
-        next_state = update(previous)
+        head, previous = read()
+        next_state = update(copy.deepcopy(previous))
         if not write or next_state == previous:
             return previous, next_state, head, False
 
-        write_json(directory / STATE_FILE, next_state)
-        if (directory / STATE_FILE).stat().st_size > MAX_STATE_BYTES:
-            raise ValueError("Updated catalog exceeds the supported state size")
-        git("add", "--", STATE_FILE, directory=directory)
+        git("read-tree", head or "--empty", directory=directory)
+        if not head and name != STATE_FILE:
+            write_json(directory / STATE_FILE, empty_state("public-live"))
+            git("add", "--", STATE_FILE, directory=directory)
+        write_json(directory / name, next_state)
+        if (directory / name).stat().st_size > MAX_STATE_BYTES:
+            raise ValueError(f"Updated {name} exceeds the supported state size")
+        git("add", "--", name, directory=directory)
         tree = git("write-tree", directory=directory).stdout.decode().strip()
-        parent = ["-p", head] if head else []
-        commit = git(
-            "commit-tree", tree, *parent, "-m", "chore: reconcile Bottlerocket catalog",
-            directory=directory, author=True,
-        ).stdout.decode().strip()
-        pushed = git("push", "origin", f"{commit}:{STATE_REF}", directory=directory, token=token, check=False)
+        commit = git("commit-tree", tree, *(["-p", head] if head else []),
+                     "-m", f"Update {name}", directory=directory, author=True).stdout.decode().strip()
+        pushed = git("push", "origin", f"{commit}:{ref}", directory=directory, token=token, check=False)
         if pushed.returncode == 0:
             return previous, next_state, commit, True
-        new_head, _ = read_state(directory)
-        if new_head == head:
+        if state_head(directory, ref, token) == head:
             raise ValueError("Git rejected the state update without a concurrent change")
-        print(f"State advanced concurrently after attempt {attempt}. Reloading catalog.", file=sys.stderr)
-    raise ValueError("State changed throughout all reconciliation attempts")
+        print(f"State advanced concurrently after attempt {attempt}. Reloading state.", file=sys.stderr)
+    raise ValueError("State changed throughout all update attempts")
 
+
+def update_remote(directory, update, *, write, token, max_attempts=3, ref=STATE_REF):
+    return update_document(
+        directory, STATE_FILE, lambda: read_state(directory, ref=ref, token=token), update,
+        write=write, token=token, max_attempts=max_attempts, ref=ref,
+    )
+
+
+def hosted_repository():
+    server = os.environ.get("GITHUB_SERVER_URL", "")
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", server) or not re.fullmatch(
+        r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository
+    ):
+        raise ValueError("Expected GitHub server and repository context")
+    return f"{server}/{repository}"
+
+
+def trusted_context(control_branch):
+    return (os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("GITHUB_REF") == f"refs/heads/{control_branch}"
+            and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"})
 
 def provenance(policy, args):
     code = git("rev-parse", "HEAD").stdout.decode().strip()
     run_id = os.environ.get("GITHUB_RUN_ID")
-    run_url = f"https://github.com/{REPOSITORY}/actions/runs/{run_id}" if run_id and run_id.isdigit() else None
+    run_url = f"{hosted_repository()}/actions/runs/{run_id}" if run_id and run_id.isdigit() else None
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
     if run_url and attempt.isdigit():
         run_url += f"/attempts/{attempt}"
@@ -163,7 +208,7 @@ def write_summary(report):
     print(data)
     if summary:
         with Path(summary).open("a", encoding="utf-8") as file:
-            file.write(f"## Bottlerocket watcher\n\n```json\n{data}\n```\n")
+            file.write(f"## Containers Products · Bottlerocket Watcher\n\n```json\n{data}\n```\n")
 
 
 def discovery(policy, origin, *, verify_ec2=True):
@@ -231,16 +276,17 @@ def main():
     if args.retry_request_id and not re.fullmatch(r"request-[0-9a-f]{64}", args.retry_request_id):
         parser.error("Retry must identify a request by its full ID")
     hosted = os.environ.get("GITHUB_ACTIONS") == "true"
-    trusted = (
-        hosted and os.environ.get("GITHUB_REF") == "refs/heads/main"
-        and os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
-        and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
-    )
+    control_branch = os.environ.get("WATCHER_CONTROL_BRANCH") or "main"
+    state_branch = os.environ.get("WATCHER_STATE_BRANCH") or "watcher-state"
+    state_ref = f"refs/heads/{state_branch}"
+    if state_branch == control_branch or git("check-ref-format", state_ref, check=False).returncode:
+        parser.error("The state branch must be a valid ref distinct from the control branch")
+    trusted = trusted_context(control_branch)
     if args.publish and (not args.use_remote_state or args.dry_run or args.mode not in LIVE_MODES
                         or not trusted or not os.environ.get("GH_TOKEN")):
-        parser.error("Publication is restricted to the trusted hosted main job")
+        parser.error("Publication is restricted to the trusted hosted control-branch job")
     if (args.collect_aws or args.aws_evidence) and (args.mode != "aws-read-only" or not trusted):
-        parser.error("AWS evidence transfer requires the trusted hosted main workflow")
+        parser.error("AWS evidence transfer requires the trusted hosted control-branch workflow")
     if args.ssm_only and not args.collect_aws:
         parser.error("SSM-only reads require the hosted collection job")
     if args.collect_aws and (args.use_remote_state or args.retry_request_id):
@@ -254,7 +300,9 @@ def main():
     origin = provenance(policy, args)
     suite = digest({
         str(path.relative_to(ROOT)): path.read_text(encoding="utf-8")
-        for path in sorted([*ROOT.glob("schemas/*.json"), ROOT / "src/watcher/contracts.py"])
+        for path in sorted([*(ROOT / "schemas" / f"{name}-v1.json"
+                             for name in ("common", "notification", "test-request", "test-result")),
+                            ROOT / "src/watcher/contracts.py"])
     })
     try:
         if args.mode == "fixture":
@@ -279,12 +327,11 @@ def main():
                 write_summary({**origin, "sts_dedicated_role_verified": True, **aws_summary(evidence)})
                 return 0
 
+        if args.mode == "public-live":
+            releases, evidence = discovery(policy, origin)
+            as_of = origin["observed_at"]
+
         def update(catalog, retry_request_id=args.retry_request_id):
-            nonlocal origin, releases, evidence, as_of
-            if args.mode == "public-live":
-                origin = provenance(policy, args)
-                releases, evidence = discovery(policy, origin)
-                as_of = origin["observed_at"]
             return reconcile(
                 catalog, releases, policy, origin, suite, evidence=evidence, as_of=as_of,
                 retry_request_id=retry_request_id, simulate=args.mode == "fixture",
@@ -293,9 +340,11 @@ def main():
         if args.use_remote_state:
             with tempfile.TemporaryDirectory(prefix="watcher-state-") as path:
                 git("init", "--quiet", directory=path)
-                git("remote", "add", "origin", REMOTE, directory=path)
+                remote = hosted_repository() + ".git" if hosted else git("remote", "get-url", "origin").stdout.decode().strip()
+                git("remote", "add", "origin", remote, directory=path)
                 previous, current, head, committed = update_remote(
-                    Path(path), update, write=args.publish, token=os.environ.get("GH_TOKEN"),
+                    Path(path), update, write=args.publish, token=os.environ.get("GH_TOKEN") if hosted else None,
+                    ref=state_ref,
                 )
         else:
             previous = empty_state(args.mode)
