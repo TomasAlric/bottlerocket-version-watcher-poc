@@ -1,22 +1,45 @@
-"""Serialize the Teams webhook envelope to the bytes used for the POST."""
+"""Build independent Teams and Power Automate envelopes for the same card."""
 
 import json
 import re
 
+from jsonschema import Draft202012Validator
+
 from .card import BANNER
-from .model import SCENARIOS
+from .model import ROOT, SCENARIOS, event_id, https_url
 
 MEDIA_TYPE = "application/vnd.microsoft.card.adaptive"
 MAX_BYTES = 20 * 1024
+FLOW_VALIDATOR = Draft202012Validator(
+    json.loads((ROOT / "schemas/certification-card-power-automate-v1.json").read_bytes())
+)
 
 
 def envelope(card):
     return {"type": "message", "attachments": [{"contentType": MEDIA_TYPE, "contentUrl": None, "content": card}]}
 
 
+def corporate_envelope(campaign, card):
+    payload = {"schema_version": "1", "event_id": event_id(campaign),
+               "certification_id": campaign["certification_id"], "adaptive_card": card}
+    FLOW_VALIDATOR.validate(payload)
+    return payload
+
+
 def identifiers(payload):
-    header, product = payload["attachments"][0]["content"]["body"][:2]
-    return product["id"], header["id"]
+    body = payload["attachments"][0]["content"]["body"]
+    banner = next(item for item in body if item.get("id") == "simulation")
+    label = banner["items"][0]
+    if banner["type"] != "Container" or label["type"] != "TextBlock" or label["text"] != BANNER:
+        raise ValueError("Aviso de simulação inválido.")
+    return label["id"], body[0]["id"]
+
+
+def serialize(data):
+    body = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if len(body) > MAX_BYTES:
+        raise ValueError("O payload ultrapassa o teto interno de 20 KiB.")
+    return body
 
 
 def serialize_payload(payload):
@@ -34,17 +57,13 @@ def serialize_payload(payload):
         raise ValueError("Esperado AdaptiveCard versão 1.2.")
     try:
         scenario, event = identifiers(payload)
-        banner = card["body"][2]["items"][0]["text"]
         actions = card["actions"]
-        informative = isinstance(actions, list) and 1 <= len(actions) <= 3 and all(
-            a["type"] == "Action.OpenUrl" and a["url"].startswith("https://") for a in actions)
-        valid = (scenario in SCENARIOS and re.fullmatch(r"poc05a-[0-9a-f]{24}", event)
-                 and banner == BANNER and informative)
-    except (KeyError, TypeError, IndexError, ValueError, AttributeError):
-        valid = False
-    if not valid:
-        raise ValueError("Identificação, aviso de simulação ou ações do card inválidos.")
-    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    if len(data) > MAX_BYTES:
-        raise ValueError("O payload ultrapassa o teto interno de 20 KiB.")
-    return data
+        if (scenario not in SCENARIOS or not re.fullmatch(r"cert-[0-9a-f]{64}", event)
+                or not isinstance(actions, list) or len(actions) > 2
+                or any(a["type"] != "Action.OpenUrl" for a in actions)):
+            raise ValueError("Card fora do perfil de teste pessoal.")
+        for action in actions:
+            https_url(action["url"])
+    except (KeyError, TypeError, IndexError, ValueError, AttributeError, StopIteration):
+        raise ValueError("Identificação, aviso de simulação ou ações do card inválidos.") from None
+    return serialize(payload)

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .model import SCENARIOS, event_id, validate_fixture
+from .model import SCENARIOS, event_id, validate_campaign
 from .transport import identifiers, serialize_payload
 
 
@@ -63,8 +63,8 @@ def send_one(directory, scenario, webhook_url):
             report[field.lower()] = value
     try:
         fixture = json.loads((directory / "fixture.json").read_text(encoding="utf-8"))
-        validate_fixture(fixture)
-        if fixture["scenario"] != scenario:
+        validate_campaign(fixture)
+        if not fixture["simulated"] or fixture.get("scenario") != scenario:
             raise ValueError("Cenário divergente")
         report["event_id"] = event_id(fixture)
         payload = json.loads((directory / "payload.json").read_text(encoding="utf-8"))

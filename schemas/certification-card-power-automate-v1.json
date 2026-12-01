@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Containers Products Adaptive Card HTTP envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "certification_id", "adaptive_card"],
+  "properties": {
+    "schema_version": {"type": "string", "enum": ["1"]},
+    "event_id": {"type": "string", "pattern": "^cert-[0-9a-f]{64}$"},
+    "certification_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"},
+    "adaptive_card": {
+      "type": "object",
+      "required": ["type", "version", "body"],
+      "properties": {
+        "type": {"type": "string", "enum": ["AdaptiveCard"]},
+        "version": {"type": "string", "enum": ["1.2"]},
+        "body": {"type": "array", "minItems": 1}
+      }
+    }
+  }
+}
