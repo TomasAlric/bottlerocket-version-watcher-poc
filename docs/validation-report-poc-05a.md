@@ -1,4 +1,25 @@
-# Validação da POC 05-A
+# Validação dos Adaptive Cards de Containers Products
+
+## Refinamento definitivo · 01/12/2026
+
+| Verificação | Conclusão |
+|---|---|
+| Contrato e geração dos cinco cenários | **PASS**. Os cinco objetos passaram no schema oficial Adaptive Cards 1.2.0. Os dois envelopes preservaram o mesmo objeto. |
+| Renderização do refinamento | **PASS no renderizador local**. Vinte e cinco estados em dois temas e duas larguras, incluindo falha do logo. |
+| Publicação anterior no Teams pessoal | **DELIVERED**, conforme confirmação manual do usuário pela ação **Postar cartão em um chat ou canal**. Logo, textos, separadores e botões renderizaram corretamente. |
+| Entrega do refinamento ao Teams ou ao fluxo corporativo | **NOT_EXECUTED**. O dispatch hospedado usou `send=false` e omitiu o job de envio. |
+
+A matriz sintética agora cobre sa-east-1, arm64 e x86_64, com Kubernetes 1.34, 1.35, 1.36 e 1.37 em cada cenário EKS. A contagem total é de 18 alvos (8 Managed Node Group, 8 Karpenter e 2 ECS EC2). As coberturas dos cinco cenários permanecem 18/0/0/0, 16/2/0/0, 12/0/6/0, 18/0/0/0 e 4/0/0/14. Os números representam aprovados, reprovados, pendentes e não executados, nessa ordem.
+
+A suíte local em Python 3.12 passou com 53 testes e o workflow passou no actionlint. Os casos incluem entrada de produção com outra versão, região e matriz, além de KEPT e RECOVERED, zero residual com evidência e rejeição de zero sem inventário. A inspeção externa usou o [schema oficial 1.2.0](https://github.com/microsoft/AdaptiveCards/blob/14ec47bea7210323245fff3308d1a83e83a59189/schemas/1.2.0/adaptive-card.json).
+
+O GitHub Actions publicou 25 arquivos, reproduzidos byte a byte em Python com a mesma URL de execução. O maior payload Teams mediu 6.076 bytes. O maior payload corporativo mediu 6.130 bytes. O artefato informou digest `sha256:c28bbb3cf3f8dabdaae7c99407e785b9a16a1c7a4c8ace0f402bfb2a0ab56494`. [Run](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46577219117) · [Cards e envelopes](evidence/certification-cards/) · [Prévias](evidence/certification-preview/)
+
+A referência remota de watcher-state retornou `c0218792d0a7ac933508a7366bf0ccc9a2bcd035` antes e depois da geração.
+
+## Registro original da POC 05-A
+
+O registro abaixo descreve a rodada anterior ao teste manual confirmado pelo usuário.
 
 | Pergunta | Conclusão | Evidência |
 |---|---|---|
@@ -12,11 +33,11 @@ As 18 combinações são as mesmas em cada campanha. O cruzamento usa três prod
 
 | Fixture | Aprovadas | Reprovadas | Pendentes | Não executadas | Limpeza |
 |---|---:|---:|---:|---:|---|
-| [success](../fixtures/teams/success.json) | 18 | 0 | 0 | 0 | DESTROYED |
-| [certification_failed](../fixtures/teams/certification_failed.json) | 16 | 2 | 0 | 0 | DESTROYED |
-| [partial](../fixtures/teams/partial.json) | 12 | 0 | 6 | 0 | UNKNOWN |
-| [cleanup_failed](../fixtures/teams/cleanup_failed.json) | 18 | 0 | 0 | 0 | FAILED |
-| [cancelled](../fixtures/teams/cancelled.json) | 4 | 0 | 0 | 14 | UNKNOWN |
+| [success](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/e351a71b6dfb4dcc0c85a5ee3dff580bebb44e3e/fixtures/teams/success.json) | 18 | 0 | 0 | 0 | DESTROYED |
+| [certification_failed](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/e351a71b6dfb4dcc0c85a5ee3dff580bebb44e3e/fixtures/teams/certification_failed.json) | 16 | 2 | 0 | 0 | DESTROYED |
+| [partial](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/e351a71b6dfb4dcc0c85a5ee3dff580bebb44e3e/fixtures/teams/partial.json) | 12 | 0 | 6 | 0 | UNKNOWN |
+| [cleanup_failed](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/e351a71b6dfb4dcc0c85a5ee3dff580bebb44e3e/fixtures/teams/cleanup_failed.json) | 18 | 0 | 0 | 0 | FAILED |
+| [cancelled](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/e351a71b6dfb4dcc0c85a5ee3dff580bebb44e3e/fixtures/teams/cancelled.json) | 4 | 0 | 0 | 14 | UNKNOWN |
 
 Em `certification_failed`, o card identifica o pod pendente no EKS Karpenter arm64 em us-east-1 e a tarefa ECS x86_64 encerrada em sa-east-1. Em `partial`, as seis combinações ECS aguardam resultado. Em `cleanup_failed`, as 18 aprovações continuam visíveis junto da ação operacional necessária. Em `cancelled`, o card contabiliza explicitamente as 14 combinações sem execução.
 
