@@ -28,6 +28,8 @@ def retained(record, evidence_url):
 
 
 def consolidate_cleanup(verified, *, evidence_url):
+    if not verified:
+        return {"status": "UNKNOWN"}
     states = Counter(item["status"] if item else "UNKNOWN" for item in verified)
     status = next(state for state in ("FAILED", "UNKNOWN", "KEPT", "RECOVERED", "DESTROYED") if states[state])
     cleanup = {"status": status, "batch_summary": dict(sorted(states.items()))}
@@ -87,6 +89,28 @@ def required_gate(observed, key, required, target_outcome):
     return None
 
 
+def target_observations(batch, result, run):
+    observed = {row["request_id"]: row for row in result.get("targets", [])}
+    finished = run.get("status") == "completed"
+    conclusion = run.get("conclusion")
+    all_passed = all(observed.get(target["request_id"], {}).get("outcome") == "PASSED" for target in batch["targets"])
+    cleanup_failed = result.get("cleanup", {}).get("status") == "FAILED"
+    # A failing run can still confirm individual target results or a cleanup failure.
+    # An all-pass artifact cannot establish approval when the run contradicts it.
+    contradicts_passes = not finished or (
+        all_passed and conclusion != "success" and not (conclusion == "failure" and cleanup_failed)
+    )
+    if contradicts_passes:
+        return {
+            key: {**row, "outcome": "INCONCLUSIVE",
+                  "gates": {gate: value for gate, value in row.get("gates", {}).items()
+                            if value["status"] != "PASSED"}}
+            if row["outcome"] == "PASSED" else row
+            for key, row in observed.items()
+        }
+    return observed
+
+
 def display_target(planned, observed, default, *, partial):
     target = planned["target"]
     outcome = observed["outcome"] if observed else default
@@ -123,34 +147,43 @@ def consolidate(campaign, records, *, partial=False, execution_url=None, evidenc
     cleanups = []
     runs = []
     revision = []
+    def append(planned, observed, default, finished=False):
+        row, observations = display_target(planned, observed, default, partial=partial or finished)
+        rows.append(row)
+        for key in GATES:
+            gate = required_gate(observations, key, planned["required_gates"], row["outcome"])
+            if key in planned["required_gates"]:
+                gates[key].append(gate)
+            elif gate:
+                optional_gates[key].append(gate)
+
     for batch in campaign["batches"]:
         record = records.get(batch["batch_id"], {})
         result = record.get("result") or {}
-        covered = {row["request_id"]: row for row in result.get("targets", [])}
         run = record.get("run") or {}
+        covered = target_observations(batch, result, run)
         finished = run.get("status") == "completed"
         default = "INCONCLUSIVE" if partial or finished else "PENDING"
         if record.get("status") in ("NOT_RUN", "PLANNED", "DISPATCH_REJECTED") and partial:
             default = "NOT_RUN"
         for planned in batch["targets"]:
-            observed = covered.get(planned["request_id"])
-            row, observations = display_target(planned, observed, default, partial=partial or finished)
-            rows.append(row)
-            for key in GATES:
-                gate = required_gate(observations, key, planned["required_gates"], row["outcome"])
-                if key in planned["required_gates"]:
-                    gates[key].append(gate)
-                elif gate:
-                    optional_gates[key].append(gate)
+            append(planned, covered.get(planned["request_id"]), default, finished)
         cleanups.append(result.get("cleanup"))
         runs.append(run)
         revision.append({"batch_id": batch["batch_id"], "result": result or None,
                          "status": record.get("status"), "run_id": run.get("id"), "run_attempt": run.get("run_attempt"),
                          "conclusion": run.get("conclusion")})
 
+    waiting = campaign.get("waiting_targets", {})
+    for slot in waiting.values():
+        outcome = "NOT_RUN" if partial else "PENDING"
+        detail = ("Aguardando solicitação na campanha." if slot["target"]["ami_id"]
+                  else "Aguardando confirmação da AMI e solicitação.")
+        append(slot, {"outcome": outcome, "detail": detail}, outcome)
+
     if not rows:
         raise ValueError("A campanha precisa ter ao menos um alvo previsto.")
-    if all(run.get("conclusion") == "cancelled" for run in runs):
+    if not waiting and runs and all(run.get("conclusion") == "cancelled" for run in runs):
         state = "CANCELLED"
     elif partial:
         state = "INCONCLUSIVE"
@@ -173,6 +206,8 @@ def consolidate(campaign, records, *, partial=False, execution_url=None, evidenc
         "backlog": "Certificação de alvos selecionados",
         "regression": "Regressão integral",
     }.get(campaign.get("source"), "Certificação de Bottlerocket")
+    if campaign.get("scope") == "selected":
+        certification_type = "Certificação · escopo de alvos selecionados"
     consolidated = {
         "schema_version": "1", "certification_id": campaign["campaign_id"], "simulated": False,
         "version": release.get("tag") or release["version"],
@@ -183,7 +218,7 @@ def consolidate(campaign, records, *, partial=False, execution_url=None, evidenc
     }
     if campaign.get("environment"):
         consolidated["environment"] = campaign["environment"]
-    elapsed = run_window(runs)
+    elapsed = run_window(runs) if not waiting else None
     if elapsed is not None:
         consolidated["duration_seconds"] = elapsed
     links = {}

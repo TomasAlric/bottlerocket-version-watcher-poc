@@ -15,7 +15,8 @@ from .orchestrator import TERMINAL, elapsed, select_entries
 def prepare(store, execution_url, *, campaign_id=None, explicit=False):
     def update(state):
         for cid, entry in select_entries(state, campaign_id):
-            ready = all(b["status"] in TERMINAL for b in entry["batches"].values())
+            ready = (not entry["plan"].get("waiting_targets")
+                     and all(b["status"] in TERMINAL for b in entry["batches"].values()))
             interrupted = entry["phase"] == "INTERRUPTED"
             if not ready and not interrupted:
                 continue

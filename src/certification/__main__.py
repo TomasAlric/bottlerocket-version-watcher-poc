@@ -14,7 +14,7 @@ from .config import load_config
 from .github import GitHub, GitHubError
 from .notifications import confirm_delivery, prepare, send_pending
 from .orchestrator import edit_campaign, follow, install_plans, retry_dispatch, select_entries
-from .plan import build_campaigns
+from .plan import build_campaigns, refresh_waiting
 from .state import State
 
 COMMANDS = ("initialize", "preview", "start", "resume", "interrupt", "retry-dispatch",
@@ -77,7 +77,7 @@ def run(args, store, config, execution_url):
             versions=args.versions.split(), request_ids=args.requests.split(), operation_id=args.operation_id or None,
         )
         for plan in plans:
-            plan["catalog_sha"] = head
+            plan.setdefault("catalog_sha", head)
         if operation == "preview":
             write_json(args.output / "plan.json", {"catalog_sha": head, "campaigns": plans})
             print(f"{len(plans)} campanha(s) planejada(s) na prévia.")
@@ -85,6 +85,11 @@ def run(args, store, config, execution_url):
         install_plans(store, plans, existing, config)
     elif operation in ("resume", "interrupt", "retry-tests"):
         state = edit_campaign(store, args.campaign, operation, args.operation_id)
+        if operation == "resume":
+            existing = {cid: entry["plan"] for cid, entry in state["campaigns"].items()}
+            amended = refresh_waiting(existing[args.campaign], catalog, state["baseline"], config["limits"])
+            if amended:
+                install_plans(store, [amended], existing, config)
     elif operation == "retry-dispatch":
         if not config["dispatch_enabled"]:
             raise ValueError("Enable dispatch before retrying a batch")
@@ -101,7 +106,8 @@ def run(args, store, config, execution_url):
     write_json(args.output / "campaigns.json", selected)
     for cid, entry in selected.items():
         details = ", ".join(f"{bid} {b['status']}" for bid, b in entry["batches"].items())
-        print(f"{cid} · {entry['phase']} · {details}")
+        waiting = len(entry["plan"].get("waiting_targets", {}))
+        print(f"{cid} · {entry['phase']} · {waiting} alvos aguardando solicitação · {details}")
 
 
 def main():

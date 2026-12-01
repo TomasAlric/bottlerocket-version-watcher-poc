@@ -12,6 +12,7 @@ from referencing import Registry, Resource
 
 from .config import ROOT
 from watcher.contracts import digest, validate_request
+from watcher.reconcile import combination_id
 
 
 BATCH_SCHEMA = json.loads((ROOT / "schemas/certification-batch-request-v1.json").read_bytes())
@@ -97,9 +98,7 @@ def _scope(catalog, selection, versions, request_ids, operation_id):
     ]
 
 
-def _make_campaign(version, items, catalog, config, selection, operation_id):
-    identifiers = [material for material, *_ in items]
-    campaign_id = "campaign-" + digest({"version": version, "material_ids": identifiers, "operation": operation_id})
+def _batches(campaign_id, items, limit):
     groups = defaultdict(list)
     snapshots = {}
     for _, executor, policy_revision, target in items:
@@ -109,37 +108,87 @@ def _make_campaign(version, items, catalog, config, selection, operation_id):
         snapshots[group] = (executor, policy_revision)
 
     batches = []
-    limit = config["limits"]["max_targets_per_batch"]
     for group, members in sorted(groups.items()):
         executor, policy_revision = snapshots[group]
         for start in range(0, len(members), limit):
+            targets = members[start:start + limit]
             batch = {
                 "schema_version": "1",
                 "campaign_id": campaign_id,
-                "batch_id": "batch-" + digest({"campaign_id": campaign_id, "group": group, "offset": start}),
+                "batch_id": "batch-" + digest([campaign_id, group, [item["request_id"] for item in targets]]),
                 "attempt": 1,
                 "executor": executor,
                 "policy_revision": policy_revision,
-                "targets": members[start:start + limit],
+                "targets": targets,
             }
             validate_batch(batch)
             batches.append(batch)
-    release = catalog["releases"][version]["release"]
-    return {
-        "campaign_id": campaign_id,
-        "version": version,
-        "release": {**release, "html_url": release["url"]},
-        "source": selection,
-        "operation_id": operation_id,
-        "material_ids": identifiers,
-        "batches": batches,
-        **({"environment": config["environment"]} if "environment" in config else {}),
+    return batches
+
+
+def _item(request, executor, policy_revision, required_gates):
+    target = request["target"]
+    material = digest({
+        "request_id": request["request_id"], "target": target, "policy": policy_revision,
+        # A mutable workflow head is provenance. The suite revision selects test implementation.
+        "executor": {k: v for k, v in executor.items() if k != "workflow_sha"},
+    })
+    return material, executor, policy_revision, {
+        "request_id": request["request_id"], "target": deepcopy(target), "required_gates": required_gates,
     }
+
+
+def _expected(catalog, config):
+    scoped = defaultdict(dict)
+    for entry in catalog["combinations"].values():
+        row = entry["current"]
+        target = row["target"]
+        if not entry["active"] or row["eligibility"]["status"] == "EXCLUDED" or row["availability"]["status"] == "OUT_OF_SCOPE":
+            continue
+        product = next((p for p in config["products"] if _matches(p, target)), None)
+        if product:
+            key = combination_id(target)
+            scoped[target["bottlerocket_version"]][key] = (row, product, entry.get("observed", {}))
+    return scoped
+
+
+def _add_ready(plan, requests, protected, limit):
+    """Bind newly ready requests to frozen waiting slots without changing existing batches."""
+    waiting = plan.get("waiting_targets", {})
+    items = []
+    for key, slot in sorted(waiting.items()):
+        request = requests.get(key)
+        if not request or request["request_id"] in protected:
+            continue
+        if slot["discovery_policy"] != request["policy_revision"]:
+            continue
+        if slot["target"].get("ami_id") not in (None, request["target"]["ami_id"]):
+            continue
+        items.append(_item(request, slot["executor"], slot["policy_revision"], slot["required_gates"]))
+
+    if not items:
+        return None, set()
+    bound = {combination_id(item[3]["target"]) for item in items}
+    return {
+        **plan,
+        "material_ids": [*plan["material_ids"], *(item[0] for item in items)],
+        "batches": [*plan["batches"], *_batches(plan["campaign_id"], items, limit)],
+        "waiting_targets": {key: slot for key, slot in waiting.items() if key not in bound},
+    }, bound
+
+
+def refresh_waiting(plan, catalog, baseline, limits):
+    """Resume one campaign without planning or resolving executors for other releases."""
+    if not plan.get("waiting_targets"):
+        return None
+    ready = {combination_id(r["target"]): r for r in eligible_requests(catalog).values()}
+    protected = set(baseline) if plan["source"] == "incremental" else set()
+    return _add_ready(plan, ready, protected, limits["max_targets_per_batch"])[0]
 
 
 def build_campaigns(catalog, config, *, baseline, campaigns, resolve_executor, selection="incremental",
                     versions=(), request_ids=(), operation_id=None):
-    """Return fresh plans. The caller persists them before handing work to the dispatcher."""
+    """Build new release campaigns or bind requests to their existing waiting slots."""
     requests = _scope(catalog, selection, versions, request_ids, operation_id)
     campaigns = list(campaigns)
     tracked = {
@@ -151,57 +200,97 @@ def build_campaigns(catalog, config, *, baseline, campaigns, resolve_executor, s
         (plan["operation_id"], plan["version"]) for plan in campaigns if plan["operation_id"] is not None
     }
     protected = set(baseline) - tracked
-    cached_executors = {}
-    candidates = defaultdict(list)
-    matched = set()
-    for request in requests:
-        request_id = request["request_id"]
-        target = request["target"]
-        version = target["bottlerocket_version"]
-        if selection == "incremental" and request_id in protected:
+    limits = config["limits"]
+    limit = limits["max_targets_per_batch"]
+    expected = _expected(catalog, config)
+    plans = []
+    reserved = set()
+    open_versions = set()
+    scoped = {combination_id(request["target"]): request for request in requests}
+    for plan in campaigns:
+        if not plan.get("waiting_targets"):
             continue
-        product = next((p for p in config["products"] if _matches(p, target)), None)
-        if product is None:
+        version = plan["version"]
+        if selection == "regression" and (plan["source"], plan["operation_id"]) != (selection, operation_id):
             continue
-        matched.add(request_id)
-        if (operation_id, version) in operated:
-            continue
+        unavailable = protected if selection == "incremental" and plan["source"] == "incremental" else set()
+        amended, bound = _add_ready(plan, scoped, unavailable, limit)
+        if amended:
+            plans.append(amended)
+        reserved.update(bound)
+        open_versions.add(version)
 
-        executor_settings = product["executor"]
-        executor_key = digest(executor_settings)
-        if executor_key not in cached_executors:
-            cached_executors[executor_key] = resolve_executor(deepcopy(executor_settings))
-        executor = cached_executors[executor_key]
+    cached_executors = {}
+
+    def freeze(product, discovery_policy, target):
+        settings = product["executor"]
+        key = digest(settings)
+        if key not in cached_executors:
+            cached_executors[key] = resolve_executor(deepcopy(settings))
+        executor = cached_executors[key]
         required_gates = sorted(product["required_gates"][target["scenario"]])
         policy_revision = digest({
-            "discovery": request["policy_revision"], "product": product["id"], "required_gates": required_gates,
+            "discovery": discovery_policy, "product": product["id"], "required_gates": required_gates,
             "retention": executor["retention"],
         })
-        material = digest({
-            "request_id": request_id, "target": target, "policy": policy_revision,
-            # Head changes on a mutable ref are evidence provenance. The suite revision
-            # selects the test implementation and is part of the material identity.
-            "executor": {k: v for k, v in executor.items() if k != "workflow_sha"},
-        })
-        if selection != "regression" and material in known:
+        return executor, policy_revision, required_gates
+
+    candidates = defaultdict(list)
+    matched = set()
+    reduced = bool(request_ids)
+    unresolved = {version for version, rows in expected.items()
+                  if any(not row["target"]["variant"] for row, _, _ in rows.values())}
+    for key, request in scoped.items():
+        target = request["target"]
+        version = target["bottlerocket_version"]
+        entry = expected[version].get(key)
+        if entry is None and key not in reserved:
             continue
-        candidates[version].append((material, executor, policy_revision, {
-            "request_id": request_id, "target": deepcopy(target), "required_gates": required_gates,
-        }))
+        matched.add(request["request_id"])
+        if (key in reserved or (not reduced and (version in open_versions or version in unresolved))
+                or (operation_id, version) in operated
+                or (selection == "incremental" and request["request_id"] in protected)):
+            continue
+        executor, policy, gates = freeze(entry[1], request["policy_revision"], target)
+        item = _item(request, executor, policy, gates)
+        if selection != "regression" and item[0] in known:
+            continue
+        candidates[version].append(item)
+
     if request_ids and set(request_ids) - matched:
         raise ValueError("Selected requests are outside the enabled product scopes or version filter")
 
-    plans = []
-    limits = config["limits"]
-    maximum = limits["max_targets_per_campaign"]
     for version in catalog["window"]:
         items = candidates[version]
         if not items:
             continue
-        if selection != "incremental" and len(items) > maximum:
+        ready_keys = {combination_id(item[3]["target"]) for item in items}
+        waiting = {}
+        if not reduced:
+            rows = expected[version]
+            for key, (row, product, observed) in rows.items():
+                if key in ready_keys or (key in scoped and scoped[key]["request_id"] not in protected):
+                    continue
+                target = row["target"]
+                discovery_policy = observed.get("policy_revision") or next(
+                    request["policy_revision"] for request in requests
+                    if request["target"]["bottlerocket_version"] == version
+                )
+                executor, policy, gates = freeze(product, discovery_policy, target)
+                waiting[key] = {"target": deepcopy(target), "executor": executor, "policy_revision": policy,
+                                "discovery_policy": discovery_policy, "required_gates": gates}
+        if len(items) + len(waiting) > limits["max_targets_per_campaign"]:
             raise ValueError("Selected scope exceeds max_targets_per_campaign. Adjust the registered limit or selection.")
-        # Always freeze a complete bounded slice. Remaining incremental targets stay queued.
-        plans.append(_make_campaign(version, items[:maximum], catalog, config, selection, operation_id))
+        identifiers = [item[0] for item in items]
+        campaign_id = "campaign-" + digest([version, identifiers, sorted(waiting), selection, operation_id])
+        release = catalog["releases"][version]["release"]
+        full = not reduced and len(ready_keys | waiting.keys()) == len(expected[version])
+        plans.append({
+            "campaign_id": campaign_id, "version": version, "release": {**release, "html_url": release["url"]},
+            "source": selection, "scope": "release" if full else "selected", "operation_id": operation_id,
+            "material_ids": identifiers, "batches": _batches(campaign_id, items, limit), "waiting_targets": waiting,
+            **({"environment": config["environment"]} if "environment" in config else {}),
+        })
     return plans
 
 

@@ -24,11 +24,13 @@ def install_plans(store, plans, previous, config):
             raise ValueError("Campaigns changed during planning. Run planning again.")
         for plan in plans:
             key = plan["campaign_id"]
-            state["campaigns"][key] = {
-                "plan": plan, "batches": {b["batch_id"]: {"status": "PLANNED"} for b in plan["batches"]},
-                "phase": "OPEN", "revision": 0,
+            entry = state["campaigns"].setdefault(key, {
+                "batches": {}, "phase": "OPEN", "revision": 0,
                 "checkout": {"image_url": config.get("image_url"), "environment": config.get("environment")},
-            }
+            })
+            entry["plan"] = plan
+            for batch in plan["batches"]:
+                entry["batches"].setdefault(batch["batch_id"], {"status": "PLANNED"})
         return state
     if plans:
         store.mutate(add)
