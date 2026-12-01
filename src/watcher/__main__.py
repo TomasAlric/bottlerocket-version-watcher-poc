@@ -212,30 +212,38 @@ def write_summary(report):
 
 
 def discovery(policy, origin, *, verify_ec2=True):
-    token = os.environ.get("GH_TOKEN")
+    # The official source is on GitHub.com. An enterprise installation token
+    # belongs only to that instance and must stay out of upstream requests.
+    token = os.environ.get("BOTTLEROCKET_UPSTREAM_TOKEN")
+    if not token and os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/") == "https://api.github.com":
+        token = os.environ.get("GH_TOKEN")
     releases = discover_releases(token)
     window = releases[:policy["window_size"]]
     evidence = {"release_variants": discover_variants(window, token)}
     if origin["mode"] == "aws-read-only":
         if any(row["status"] != "CONFIRMED" for row in evidence["release_variants"].values()):
             raise DiscoveryError("AWS_VARIANTS_INCOMPLETE", "Official release variant evidence is incomplete")
-        evidence = collect_observations(releases, policy, evidence, origin["observed_at"], verify_ec2=verify_ec2)
+        allowed_regions = os.environ.get("WATCHER_AWS_ALLOWED_REGIONS", REGION).split()
+        evidence = collect_observations(releases, policy, evidence, origin["observed_at"],
+                                        verify_ec2=verify_ec2, allowed_regions=allowed_regions)
     return releases, evidence
 
 
 def aws_summary(evidence):
-    amis = evidence["amis"][REGION]
-    versions = evidence["eks_support"][REGION]["versions"]
-    return {
-        "region": REGION,
-        "image_verification": evidence["image_verification"],
-        "eks_standard_support": sorted(version for version, row in versions.items()
-                                       if row["status"] == "STANDARD_SUPPORT"),
-        "ssm_exact_parameters_queried": len(amis),
-        "ssm_amis_discovered": sum(bool(row.get("discovered_ami_id")) for row in amis.values()),
-        "ec2_amis_available": sum(row["status"] == "CONFIRMED" for row in amis.values()),
-        "ami_observations": Counter(row["reason"] for row in amis.values()),
-    }
+    regional = {}
+    for region, amis in evidence["amis"].items():
+        versions = evidence["eks_support"][region]["versions"]
+        regional[region] = {
+            "region": region,
+            "eks_standard_support": sorted(version for version, row in versions.items()
+                                           if row["status"] == "STANDARD_SUPPORT"),
+            "ssm_exact_parameters_queried": len(amis),
+            "ssm_amis_discovered": sum(bool(row.get("discovered_ami_id")) for row in amis.values()),
+            "ec2_amis_available": sum(row["status"] == "CONFIRMED" for row in amis.values()),
+            "ami_observations": Counter(row["reason"] for row in amis.values()),
+        }
+    observations = next(iter(regional.values())) if len(regional) == 1 else {"regions": regional}
+    return {"image_verification": evidence["image_verification"], **observations}
 
 
 def load_collection(path, origin):
@@ -318,7 +326,7 @@ def main():
         elif args.mode == "aws-read-only":
             if args.collect_aws:
                 session = f'watcher-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}'
-                verify_role(AwsCli(REGION), os.environ.get("EXPECTED_AWS_ROLE_ARN", ""), session)
+                verify_role(AwsCli(os.environ.get("AWS_REGION", REGION)), os.environ.get("EXPECTED_AWS_ROLE_ARN", ""), session)
             releases, evidence = discovery(policy, origin, verify_ec2=not args.ssm_only)
             as_of = origin["observed_at"]
             if args.collect_aws:

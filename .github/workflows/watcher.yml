@@ -23,6 +23,7 @@ permissions: {}
 env:
   WATCHER_CONTROL_BRANCH: ${{ vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch }}
   WATCHER_STATE_BRANCH: ${{ vars.WATCHER_STATE_BRANCH || 'watcher-state' }}
+  WATCHER_AWS_ALLOWED_REGIONS: ${{ vars.WATCHER_AWS_ALLOWED_REGIONS || 'sa-east-1' }}
 concurrency:
   group: ${{ github.ref == format('refs/heads/{0}', vars.WATCHER_CONTROL_BRANCH || github.event.repository.default_branch) && 'bottlerocket-watcher-state' || github.run_id }}
   cancel-in-progress: false
@@ -88,6 +89,7 @@ jobs:
       - name: Verify STS identity and collect read-only evidence
         env:
           GH_TOKEN: ${{ github.token }}
+          BOTTLEROCKET_UPSTREAM_TOKEN: ${{ secrets.BOTTLEROCKET_UPSTREAM_TOKEN }}
           EXPECTED_AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
           SSM_ONLY: ${{ inputs.ssm_only }}
           PYTHONPATH: src
@@ -129,6 +131,7 @@ jobs:
       - name: Reconcile without Git writes
         env:
           GH_TOKEN: ${{ github.token }}
+          BOTTLEROCKET_UPSTREAM_TOKEN: ${{ env.WATCHER_MODE != 'fixture' && secrets.BOTTLEROCKET_UPSTREAM_TOKEN || '' }}
           RETRY_REQUEST_ID: ${{ inputs.retry_request_id }}
           PYTHONPATH: src
         run: |
@@ -170,6 +173,7 @@ jobs:
       - name: Reconcile the trusted state branch
         env:
           GH_TOKEN: ${{ github.token }}
+          BOTTLEROCKET_UPSTREAM_TOKEN: ${{ env.WATCHER_MODE != 'fixture' && secrets.BOTTLEROCKET_UPSTREAM_TOKEN || '' }}
           RETRY_REQUEST_ID: ${{ inputs.retry_request_id }}
           PYTHONPATH: src
         run: |

@@ -73,6 +73,33 @@ class AwsEvidenceTests(unittest.TestCase):
         self.client.describe_cluster_versions.assert_called_once_with(versionStatus="STANDARD_SUPPORT", maxResults=100)
         return releases, observed
 
+    def test_region_config_requires_an_explicit_metadata_scope(self):
+        releases, evidence = self.observations()
+        policy = {**POLICY, "regions": [REGION, "us-east-1"]}
+        with self.assertRaisesRegex(ValueError, "authorized metadata regions"):
+            collect_observations(releases, policy, evidence, OBSERVED, client_factory=lambda _: self.client)
+        other = Mock(meta=Mock(region_name="us-east-1"))
+        other.describe_cluster_versions.return_value = self.client.describe_cluster_versions.return_value
+        other.get_parameter.side_effect = self.client.get_parameter.side_effect
+        other.describe_image.return_value = self.client.describe_image.return_value
+        new = collect_observations(releases, policy, evidence, OBSERVED,
+                                   allowed_regions=policy["regions"],
+                                   client_factory={REGION: self.client, "us-east-1": other}.__getitem__)
+        self.assertEqual(set(new["amis"]), set(policy["regions"]))
+        self.assertEqual(set(cli.aws_summary(new)["regions"]), set(policy["regions"]))
+
+    def test_enterprise_installation_token_stays_out_of_upstream_requests(self):
+        with (patch.dict("os.environ", {"GITHUB_API_URL": "https://git.example.com/api/v3",
+                                       "GH_TOKEN": "installation-only"}, clear=True),
+              patch.object(cli, "discover_releases", return_value=[]) as releases,
+              patch.object(cli, "discover_variants", return_value={}) as variants):
+            cli.discovery(POLICY, {"mode": "public-live"})
+            releases.assert_called_once_with(None)
+            variants.assert_called_once_with([], None)
+            with patch.dict("os.environ", {"BOTTLEROCKET_UPSTREAM_TOKEN": "upstream-only"}):
+                cli.discovery(POLICY, {"mode": "public-live"})
+                releases.assert_called_with("upstream-only")
+
     def origin(self):
         return {
             "source": "https://example.test/releases", "mode": "aws-read-only", "observed_at": OBSERVED,

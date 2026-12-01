@@ -126,29 +126,38 @@ def _image_observation(client, target, observed_at, *, verify_ec2=True):
     return {**observation, "ami_id": ami_id, "reason": "SSM_AND_EC2_CONFIRMED"}
 
 
-def collect_observations(releases, policy, evidence, observed_at, *, verify_ec2=True, client_factory=AwsCli):
-    if policy["regions"] != [REGION]:
-        raise ValueError(f"AWS reads are scoped to {REGION}")
-    client = client_factory(REGION)
-    support = eks_support(client, region=REGION, observed_at=observed_at)
-    if support["status"] != "CONFIRMED" or not support["versions"]:
-        raise DiscoveryError(
-            "AWS_EKS_INCOMPLETE", f"EKS support collection failed ({support.get('reason') or 'EMPTY_STANDARD_SUPPORT'})",
-        )
-    evidence = {**evidence, "eks_support": {REGION: support}}
+def collect_observations(releases, policy, evidence, observed_at, *, verify_ec2=True,
+                         client_factory=AwsCli, allowed_regions=(REGION,)):
+    if not set(policy["regions"]) <= set(allowed_regions):
+        raise ValueError("AWS reads must stay within the installation's authorized metadata regions")
+    clients = {region: client_factory(region) for region in policy["regions"]}
+    support = {}
+    for region, client in clients.items():
+        observed = eks_support(client, region=region, observed_at=observed_at)
+        if observed["status"] != "CONFIRMED" or not observed["versions"]:
+            raise DiscoveryError(
+                "AWS_EKS_INCOMPLETE",
+                f"EKS support collection failed for {region} ({observed.get('reason') or 'EMPTY_STANDARD_SUPPORT'})",
+            )
+        support[region] = observed
+    evidence = {**evidence, "eks_support": support}
     rows = plan_matrix(releases[:policy["window_size"]], policy, evidence, as_of=observed_at)
-    targets = {
-        row["availability"]["parameter"]: row["target"]
-        for row in rows
-        if row["eligibility"]["status"] == "CONFIRMED" and row["availability"]["parameter"]
-    }
-    observe = partial(_image_observation, client, observed_at=observed_at, verify_ec2=verify_ec2)
+    targets = {region: {} for region in clients}
+    for row in rows:
+        parameter = row["availability"]["parameter"]
+        if row["eligibility"]["status"] == "CONFIRMED" and parameter:
+            target = row["target"]
+            targets[target["region"]][parameter] = target
+    amis = {}
     with ThreadPoolExecutor(max_workers=4) as pool:
-        observations = dict(zip(targets, pool.map(observe, targets.values())))
-    failures = sorted({
-        row["reason"] for row in observations.values() if row["status"] in {"NOT_EXECUTED", "QUERY_ERROR"}
-    })
-    if failures:
-        raise DiscoveryError("AWS_AMI_INCOMPLETE", f"AMI collection failed ({', '.join(failures)})")
-    return {**evidence, "amis": {REGION: observations},
+        for region, client in clients.items():
+            observe = partial(_image_observation, client, observed_at=observed_at, verify_ec2=verify_ec2)
+            observations = dict(zip(targets[region], pool.map(observe, targets[region].values())))
+            failures = sorted({
+                row["reason"] for row in observations.values() if row["status"] in {"NOT_EXECUTED", "QUERY_ERROR"}
+            })
+            if failures:
+                raise DiscoveryError("AWS_AMI_INCOMPLETE", f"AMI collection failed for {region} ({', '.join(failures)})")
+            amis[region] = observations
+    return {**evidence, "amis": amis,
             "image_verification": "SSM_AND_EC2" if verify_ec2 else "SSM_ONLY"}
