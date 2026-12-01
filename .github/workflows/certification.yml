@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
-      group: containers-products-certification-worker
+      group: ${{ inputs.operation == 'interrupt' && 'containers-products-certification-interrupt' || 'containers-products-certification-worker' }}
       cancel-in-progress: false
     permissions:
       contents: write

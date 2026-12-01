@@ -63,8 +63,12 @@ def run(args, store, config, execution_url):
             raise ValueError("Notification needs attention. Review its recorded transport status.")
         return
 
-    client = GitHub(config["github"]["api_url"], config["github"]["api_version"],
-                    os.environ.get("CERTIFICATION_GITHUB_PAT"))
+    pat = os.environ.get("CERTIFICATION_GITHUB_PAT")
+    if config["dispatch_enabled"] and not pat and operation in (
+        "start", "scan", "resume", "retry-dispatch", "retry-tests",
+    ):
+        raise ValueError("Configure CERTIFICATION_GITHUB_PAT before enabling dispatch")
+    client = GitHub(config["github"]["api_url"], config["github"]["api_version"], pat)
     if operation in ("preview", "start", "scan"):
         existing = {cid: entry["plan"] for cid, entry in state["campaigns"].items()}
         plans = build_campaigns(
