@@ -1,0 +1,35 @@
+# Validação da POC 05-A
+
+| Pergunta | Conclusão | Evidência |
+|---|---|---|
+| Os cinco cards representam os resultados previstos? | **PASS** | Fixtures e testes relacionam cada contagem aos alvos e ao resultado de limpeza. |
+| O layout é legível no meio observado? | **PASS — renderizador local** | SDK Microsoft Adaptive Cards em Chromium, com perfis de Teams do Designer. [Capturas e método](evidence/teams-preview/) |
+| O chat pessoal recebeu os cards? | **BLOCKED** | A listagem de nomes de secrets do repositório não continha `TEAMS_WEBHOOK_URL`. Nenhum Environment estava configurado. Zero POSTs para o Teams e nenhuma publicação comprovada. |
+
+## Resultados que o time veria
+
+As 18 combinações são as mesmas em cada campanha. O cruzamento usa três produtos, duas arquiteturas e três regiões. Kubernetes aparece nos dois cenários EKS. As durações, falhas e limpezas pertencem às fixtures. Nenhum recurso de runtime foi criado ou destruído nesta validação.
+
+| Fixture | Aprovadas | Reprovadas | Pendentes | Não executadas | Limpeza |
+|---|---:|---:|---:|---:|---|
+| [success](../fixtures/teams/success.json) | 18 | 0 | 0 | 0 | DESTROYED |
+| [certification_failed](../fixtures/teams/certification_failed.json) | 16 | 2 | 0 | 0 | DESTROYED |
+| [partial](../fixtures/teams/partial.json) | 12 | 0 | 6 | 0 | UNKNOWN |
+| [cleanup_failed](../fixtures/teams/cleanup_failed.json) | 18 | 0 | 0 | 0 | FAILED |
+| [cancelled](../fixtures/teams/cancelled.json) | 4 | 0 | 0 | 14 | UNKNOWN |
+
+Em `certification_failed`, o card identifica o pod pendente no EKS Karpenter arm64 em us-east-1 e a tarefa ECS x86_64 encerrada em sa-east-1. Em `partial`, as seis combinações ECS aguardam resultado. Em `cleanup_failed`, as 18 aprovações continuam visíveis junto da ação operacional necessária. Em `cancelled`, o card contabiliza explicitamente as 14 combinações sem execução.
+
+## Verificações locais
+
+- A suíte inicial tinha 41 testes. A execução completa em Python 3.12.13 com `PYTHONPATH=src python -m unittest discover -s tests -v` passou em 52 testes. O `pip check` passou com as dependências do repositório.
+- Os testes de apresentação exercitam contradições por alvo, determinismo, conteúdos dos cinco cenários, envelope, limite em bytes e links condicionais. A validação adicional dos cinco objetos com `jsonschema` usou o [schema oficial 1.2.0 por commit](https://github.com/microsoft/AdaptiveCards/blob/14ec47bea7210323245fff3308d1a83e83a59189/schemas/1.2.0/adaptive-card.json).
+- O POST foi exercitado com mocks. HTTP 202 gerou `ACCEPTED`, HTTP 403 e 307 geraram `FAILED`, timeout gerou `UNKNOWN` e falta de configuração gerou `BLOCKED`. O lote parou no primeiro problema. A URL-canário ficou fora da saída e dos relatórios.
+- O `actionlint` passou no workflow manual. A definição tem `contents: read`, checkout sem credencial persistida e jobs separados por artefato da mesma execução. Apenas o passo de envio na main referencia o secret. O job de geração e os testes do PR funcionam sem ele.
+- O registro visual cobre desktop, largura estreita, temas claro e escuro e perda da imagem. A versão e o estado da campanha permanecem em texto. [Abrir a inspeção](evidence/teams-preview/)
+
+## Leitura de referência do watcher
+
+A árvore local estava limpa em `main` no início da inspeção, com HEAD e main remota em `0554d37ee26ab78e3c44bac3e4f2a5bde289682e`. O catálogo foi lido da referência remota `watcher-state` no commit `c0218792d0a7ac933508a7366bf0ccc9a2bcd035`, blob `9182ad2d0199f8889305175059e7b96cc55ed107`. Havia 54 solicitações com resultado ausente, 48 EKS e seis ECS em PENDING, e zero eventos. O cron havia executado com sucesso em 30/11/2026 às 19:26 UTC. [Catálogo da leitura inicial](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/blob/c0218792d0a7ac933508a7366bf0ccc9a2bcd035/catalog.json) · [Run do cron](https://github.com/TomasAlric/bottlerocket-version-watcher-poc/actions/runs/46495269091)
+
+O gerador lê `fixtures/teams` e grava no diretório de saída informado. O remetente lê o artefato da POC e grava o relatório no diretório da execução. Nenhum deles chama o reconciliador, escreve em Git ou dispõe de um token com permissão de publicar no catálogo. Os contratos `notification-v1` e `test-result-v1`, os modos de coleta, o cron, o IAM e o OIDC permanecem na revisão operacional anterior.
